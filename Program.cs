@@ -1,13 +1,17 @@
 using CineManager.Data;
 using CineManager.Models.Entities;
-//using CineManager.Services;
+using CineManager.Services.IMPL;
+using CineManager.Services.Interface;
+using CineManager.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
 
+
 var builder = WebApplication.CreateBuilder(args);
 // ===== Base de données : SQLite (dev) / SQL Server (prod) =====
+builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
 var cs = builder.Configuration.GetConnectionString("DefaultConnection")!;
 var useSqlServer = builder.Configuration.GetValue<bool>("UseSqlServer");
 builder.Services.AddDbContext<ApplicationDbContext>(o =>

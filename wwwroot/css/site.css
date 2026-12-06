@@ -1,22 +1,65 @@
+:root {
+    --cine-primary: #0d6efd;
+    --cine-surface: #ffffff;
+    --cine-muted: #6c757d;
+    --cine-radius: 0.5rem;
+}
+
 html {
-  font-size: 14px;
+    font-size: 14px;
+    position: relative;
+    min-height: 100%;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 16px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    margin-bottom: 60px;
+    background-color: #f8f9fa;
+    color: #212529;
+}
+
+.footer {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 60px;
+    line-height: 60px;
+    background-color: var(--cine-surface);
+    border-top: 1px solid #dee2e6;
+}
+
+.cine-card {
+    background-color: var(--cine-surface);
+    border-radius: var(--cine-radius);
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    padding: 1rem;
+}
+
+@media (min-width: 768px) {
+    .cine-card {
+        padding: 1.5rem;
+    }
+}
+
+.cine-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 575.98px) {
+    .btn-group-responsive {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+        .btn-group-responsive .btn {
+            width: 100%;
+        }
 }
