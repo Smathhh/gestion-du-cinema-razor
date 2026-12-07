@@ -10,6 +10,9 @@ using System;
 
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<IFileValidator, FileValidator>();
+builder.Services.AddScoped<IFileUploadService, FileUploadService>();
+builder.Services.AddScoped<IFilmService, FilmService>();
 // ===== Base de données : SQLite (dev) / SQL Server (prod) =====
 builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
 var cs = builder.Configuration.GetConnectionString("DefaultConnection")!;

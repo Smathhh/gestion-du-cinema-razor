@@ -1,0 +1,54 @@
+﻿@model CineManager.Models.Entities.Film
+@{
+    ViewData["Title"] = "Modifier un Film";
+}
+
+<div class="container py-4">
+    <h2>Modifier : @Model.Titre</h2>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="mt-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="AfficheUrl" />
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Titre" class="form-label"></label>
+                <input asp-for="Titre" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Realisateur" class="form-label">Réalisateur</label>
+                <input asp-for="Realisateur" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Genre" class="form-label"></label>
+                <input asp-for="Genre" class="form-control" required />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DureeMinutes" class="form-label">Durée (min)</label>
+                <input asp-for="DureeMinutes" type="number" class="form-control" required />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ClassificationAge" class="form-label">Classification d'âge</label>
+                <input asp-for="ClassificationAge" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Nouvelle affiche (laisser vide pour conserver l'actuelle)</label>
+                <input type="file" name="nouvelleAffiche" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                @Html.ValidationMessage("nouvelleAffiche", "", new { @class = "text-danger" })
+            </div>
+            <div class="col-12">
+                <label asp-for="Synopsis" class="form-label"></label>
+                <textarea asp-for="Synopsis" rows="4" class="form-control"></textarea>
+            </div>
+            <div class="col-12 form-check ms-2">
+                <input asp-for="EstALAffiche" class="form-check-input" />
+                <label asp-for="EstALAffiche" class="form-check-label">À l'affiche</label>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+            <a asp-action="Index" class="btn btn-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
