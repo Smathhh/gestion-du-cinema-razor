@@ -1,4 +1,4 @@
-﻿using CineManager.Services.Interface;
+using CineManager.Services.Interface;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 
@@ -22,6 +22,9 @@ namespace CineManager.Services.IMPL
 
         public async Task<string> SauvegarderAfficheAsync(IFormFile fichier)
         {
+            if (fichier is null || fichier.Length == 0)
+                throw new InvalidOperationException("Fichier vide.");
+
             if (!_validator.EstExtensionAutorisee(fichier.FileName))
                 throw new InvalidOperationException("Extension non autorisée (.jpg, .png, .webp uniquement).");
 
@@ -34,8 +37,11 @@ namespace CineManager.Services.IMPL
                     throw new InvalidOperationException("Le contenu du fichier ne correspond pas à une image valide.");
             }
 
+            string webRoot = string.IsNullOrWhiteSpace(_env.WebRootPath)
+                ? Path.Combine(_env.ContentRootPath, "wwwroot")
+                : _env.WebRootPath;
             string dossierRelatif = Path.Combine("uploads", "affiches");
-            string dossierComplet = Path.Combine(_env.WebRootPath, dossierRelatif);
+            string dossierComplet = Path.Combine(webRoot, dossierRelatif);
             Directory.CreateDirectory(dossierComplet);
 
             string nomFichier = GenererNomUnique(Path.GetExtension(fichier.FileName));
@@ -54,7 +60,10 @@ namespace CineManager.Services.IMPL
             if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("/uploads/affiches/"))
                 return;
 
-            string cheminComplet = Path.Combine(_env.WebRootPath, url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            string webRoot = string.IsNullOrWhiteSpace(_env.WebRootPath)
+                ? Path.Combine(_env.ContentRootPath, "wwwroot")
+                : _env.WebRootPath;
+            string cheminComplet = Path.Combine(webRoot, url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(cheminComplet))
             {
                 File.Delete(cheminComplet);

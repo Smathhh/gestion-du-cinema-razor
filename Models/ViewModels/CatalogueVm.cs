@@ -1,7 +1,7 @@
 ﻿using CineManager.dtos;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace CineManager.ViewModels;
+namespace CineManager.Models.ViewModels;
 
 public class CatalogueVm
 {

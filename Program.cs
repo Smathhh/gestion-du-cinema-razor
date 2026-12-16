@@ -51,6 +51,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 // ===== MVC + Anti-CSRF global sur tous les POST =====
 builder.Services.AddControllersWithViews(o =>
 o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddScoped<IAfficheService, AfficheService>();
 // ===== Services métier =====
 
 // builder.Services.AddScoped<IAuditService, AuditService>();

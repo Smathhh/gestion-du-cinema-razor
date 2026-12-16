@@ -1,11 +1,11 @@
-﻿using CineManager.Models.Entities;
+using CineManager.Models.Entities;
 using CineManager.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CineManager.Controllers
 {
-   // [Authorize(Roles = "Administrateur")]
+    [Authorize(Roles = "Administrateur")]
     [Route("Admin/Films")]
     public class FilmsAdminController : Controller
     {
@@ -34,6 +34,7 @@ namespace CineManager.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Film film, IFormFile? affiche)
         {
+            ModelState.Remove(nameof(Film.Seances));
             if (!ModelState.IsValid)
                 return View(film);
 
@@ -63,6 +64,7 @@ namespace CineManager.Controllers
         public async Task<IActionResult> Edit(int id, Film film, IFormFile? nouvelleAffiche)
         {
             if (id != film.Id) return BadRequest();
+            ModelState.Remove(nameof(Film.Seances));
             if (!ModelState.IsValid) return View(film);
 
             try
@@ -95,4 +97,5 @@ namespace CineManager.Controllers
             return RedirectToAction(nameof(Index));
         }
     }
+
 }

@@ -1,7 +1,10 @@
-﻿using CineManager.Data;
+using CineManager.Data;
 using CineManager.dtos;
+using CineManager.Models.Entities;
+using CineManager.Models.ViewModels;
 using CineManager.Services.Interface;
-using CineManager.ViewModels;
+using CineManager.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,11 +14,13 @@ public class FilmsController : Controller
 {
     private readonly IFilmCatalogService _filmCatalogService;
     private readonly ApplicationDbContext _context;
+    private readonly IAfficheService _affiches;
 
-    public FilmsController(IFilmCatalogService filmCatalogService, ApplicationDbContext context)
+    public FilmsController(IFilmCatalogService filmCatalogService, ApplicationDbContext context, IAfficheService affiches)
     {
         _filmCatalogService = filmCatalogService;
         _context = context;
+        _affiches = affiches;
     }
 
     [HttpGet]
@@ -59,5 +64,27 @@ public class FilmsController : Controller
             realisateurs);
 
         return View(viewModel);
+    }
+    [Authorize(Roles = "Administrateur")]
+    [HttpPost]
+    public async Task<IActionResult> Create(Film film, IFormFile? affiche)
+    {
+        ModelState.Remove(nameof(Film.Seances));
+        if (!ModelState.IsValid) return View(film);
+
+        if (affiche is { Length: > 0 })
+        {
+            var (ok, url, erreur) = await _affiches.EnregistrerAsync(affiche);
+            if (!ok)
+            {
+                ModelState.AddModelError("affiche", erreur!);
+                return View(film);
+            }
+            film.AfficheUrl = url;
+        }
+
+        _context.Films.Add(film);
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
     }
 }

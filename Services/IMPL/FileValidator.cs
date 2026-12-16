@@ -1,4 +1,4 @@
-﻿using CineManager.Services.Interface;
+using CineManager.Services.Interface;
 
 namespace CineManager.Services.IMPL
 {
@@ -21,14 +21,29 @@ namespace CineManager.Services.IMPL
 
         public bool ContientSignatureImageValide(Stream flux)
         {
-            if (flux == null || !flux.CanRead || flux.Length < 12) return false;
+            if (flux == null || !flux.CanRead) return false;
 
-            long positionInitiale = flux.Position;
-            flux.Position = 0;
+            long positionInitiale = 0;
+            if (flux.CanSeek)
+            {
+                if (flux.Length < 12) return false;
+                positionInitiale = flux.Position;
+                flux.Position = 0;
+            }
 
             byte[] header = new byte[12];
-            int lus = flux.Read(header, 0, header.Length);
-            flux.Position = positionInitiale;
+            int lus = 0;
+            while (lus < header.Length)
+            {
+                int n = flux.Read(header, lus, header.Length - lus);
+                if (n == 0) break;
+                lus += n;
+            }
+
+            if (flux.CanSeek)
+            {
+                flux.Position = positionInitiale;
+            }
 
             if (lus < 12) return false;
 

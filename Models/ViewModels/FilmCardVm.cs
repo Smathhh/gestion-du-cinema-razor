@@ -1,6 +1,6 @@
 ﻿using CineManager.dtos;
 
-namespace CineManager.ViewModels;
+namespace CineManager.Models.ViewModels;
 
 public class FilmCardVm
 {
