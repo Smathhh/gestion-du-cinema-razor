@@ -1,27 +1,19 @@
 using CineManager.Data;
 using CineManager.Models.Entities;
+using CineManager.Services;
 using CineManager.Services.IMPL;
 using CineManager.Services.Interface;
-using CineManager.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System;
-
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddScoped<IFileValidator, FileValidator>();
-builder.Services.AddScoped<IFileUploadService, FileUploadService>();
-builder.Services.AddScoped<IFilmService, FilmService>();
-// ===== Base de données : SQLite (dev) / SQL Server (prod) =====
-builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
+
+// ===== Base de données =====
 var cs = builder.Configuration.GetConnectionString("DefaultConnection")!;
-var useSqlServer = builder.Configuration.GetValue<bool>("UseSqlServer");
-builder.Services.AddDbContext<ApplicationDbContext>(o =>
-{
-   o.UseSqlServer(cs);
-    
-});
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs));
+
+// ===== Identity =====
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 {
     o.Password.RequiredLength = 8;
@@ -29,13 +21,14 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
     o.Password.RequireUppercase = true;
     o.Password.RequireLowercase = true;
     o.Password.RequireNonAlphanumeric = true;
-    o.Lockout.MaxFailedAccessAttempts = 5; // blocage après 5 essais
+    o.Lockout.MaxFailedAccessAttempts = 5;
     o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     o.Lockout.AllowedForNewUsers = true;
     o.User.RequireUniqueEmail = true;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
+
 // ===== Cookie sécurisé =====
 builder.Services.ConfigureApplicationCookie(o =>
 {
@@ -43,34 +36,79 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.AccessDeniedPath = "/Account/AccessDenied";
     o.Cookie.HttpOnly = true;
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-    ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     o.Cookie.SameSite = SameSiteMode.Lax;
-    o.ExpireTimeSpan = TimeSpan.FromDays(14); // utilisé si "Se souvenir de moi"
+    o.ExpireTimeSpan = TimeSpan.FromDays(14);
     o.SlidingExpiration = true;
 });
-// ===== MVC + Anti-CSRF global sur tous les POST =====
-builder.Services.AddControllersWithViews(o =>
-o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
-builder.Services.AddScoped<IAfficheService, AfficheService>();
-// ===== Services métier =====
 
-// builder.Services.AddScoped<IAuditService, AuditService>();
-// builder.Services.AddScoped<ISalleService, SalleService>();
-// builder.Services.AddScoped<ISeanceService, SeanceService>();
-// builder.Services.AddHostedService<LiberationSiegesService>();
+// ===== MVC + Anti-CSRF =====
+builder.Services.AddControllersWithViews(o =>
+    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+// ===== Services métier =====
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IFileValidator, FileValidator>();
+builder.Services.AddScoped<IFileUploadService, FileUploadService>();
+builder.Services.AddScoped<IFilmService, FilmService>();
+builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
+builder.Services.AddScoped<IAfficheService, AfficheService>();
+
 var app = builder.Build();
-// ===== Migrations automatiques + Data Seeding =====
-// using (var scope = app.Services.CreateScope())
-// {
-//     await DbSeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
-// }
+
+// ===== Compte admin (développement uniquement) =====
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+    void Verifier(IdentityResult r)
+    {
+        if (!r.Succeeded)
+            throw new Exception(string.Join(" | ", r.Errors.Select(e => e.Description)));
+    }
+
+    foreach (var role in new[] { "Administrateur", "Caissier", "Client" })
+        if (!await roles.RoleExistsAsync(role))
+            Verifier(await roles.CreateAsync(new IdentityRole(role)));
+
+    var email = app.Configuration["Admin:Email"]
+        ?? throw new Exception("Admin:Email manque dans secrets.json");
+    var password = app.Configuration["Admin:Password"]
+        ?? throw new Exception("Admin:Password manque dans secrets.json");
+
+    var user = await users.FindByEmailAsync(email);
+    if (user is null)
+    {
+        user = new ApplicationUser { UserName = email, Email = email, NomComplet = "Administrateur" };
+        Verifier(await users.CreateAsync(user, password));
+    }
+    else
+    {
+        user.UserName = email;
+        Verifier(await users.UpdateAsync(user));
+        var token = await users.GeneratePasswordResetTokenAsync(user);
+        Verifier(await users.ResetPasswordAsync(user, token, password));
+    }
+
+    Verifier(await users.SetLockoutEndDateAsync(user, null));
+
+    if (!await users.IsInRoleAsync(user, "Administrateur"))
+        Verifier(await users.AddToRoleAsync(user, "Administrateur"));
+
+    Console.WriteLine("ADMIN PRÊT : " + email);
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
 app.UseHttpsRedirection();
-// En-têtes de sécurité
+
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -78,10 +116,13 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     await next();
 });
+
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllerRoute("areas", "{area:exists}/{controller=Home}/{action=Index}/{id?}");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+
 app.Run();
