@@ -1,0 +1,145 @@
+﻿@model CineManager.Models.ViewModels.FilmDetailsVm
+@using System.Globalization
+
+@{
+    ViewData["Title"] = Model.Film.Titre;
+    var fr = new CultureInfo("fr-FR");
+}
+
+<div class="container py-4">
+    <div class="mb-3">
+        <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            ← Retour au catalogue
+        </a>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            @if (!string.IsNullOrWhiteSpace(Model.Film.AfficheUrl))
+            {
+                <img src="@Model.Film.AfficheUrl"
+                     alt="@Model.Film.Titre"
+                     class="img-fluid rounded shadow-sm w-100"
+                     style="object-fit: cover; max-height: 520px;" />
+            }
+            else
+            {
+                <div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted"
+                     style="height: 420px;">
+                    Aucune affiche
+                </div>
+            }
+        </div>
+
+        <div class="col-md-8">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <h1 class="h2 mb-0">@Model.Film.Titre</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.Film.Classification))
+                {
+                    <span class="badge bg-dark">@Model.Film.Classification</span>
+                }
+                @if (Model.Film.EstALAffiche)
+                {
+                    <span class="badge bg-success">À l'affiche</span>
+                }
+            </div>
+
+            <p class="text-muted mb-3">
+                @if (!string.IsNullOrWhiteSpace(Model.Film.Genre))
+                {
+                    <span><strong>Genre :</strong> @Model.Film.Genre</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Film.Realisateur))
+                {
+                    <span class="ms-3"><strong>Réalisateur :</strong> @Model.Film.Realisateur</span>
+                }
+                <span class="ms-3"><strong>Durée :</strong> @Model.Film.DureeMinutes min</span>
+            </p>
+
+            <p class="lead fs-6">@Model.Film.Synopsis</p>
+        </div>
+    </div>
+
+    <hr />
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h2 class="h4 mb-0">Séances disponibles</h2>
+
+        <form method="get" asp-action="Details" asp-route-id="@Model.Film.Id" class="d-flex align-items-center gap-2">
+            <input type="date"
+                   name="date"
+                   value="@(Model.DateSelectionnee?.ToString("yyyy-MM-dd"))"
+                   class="form-control form-control-sm" />
+            <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+            @if (Model.DateSelectionnee.HasValue)
+            {
+                <a asp-action="Details" asp-route-id="@Model.Film.Id" class="btn btn-outline-secondary btn-sm">
+                    Tout voir
+                </a>
+            }
+        </form>
+    </div>
+
+    @if (Model.SeancesParJour.Count == 0)
+    {
+        <div class="alert alert-info">
+            Aucune séance programmée pour ce film@(Model.DateSelectionnee.HasValue ? " à cette date" : "").
+        </div>
+    }
+    else
+    {
+        @foreach (var groupe in Model.SeancesParJour)
+        {
+            var dateJour = groupe.Key.ToDateTime(TimeOnly.MinValue);
+
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-light fw-semibold text-capitalize">
+                    @dateJour.ToString("dddd dd MMMM yyyy", fr)
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        @foreach (var seance in groupe.Value)
+                        {
+                            <div class="col-12 col-sm-6 col-lg-4">
+                                <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="fw-bold fs-5">
+                                                @seance.DateDebut.ToString("HH:mm")
+                                            </span>
+                                            @if (seance.EstEvenement)
+                                            {
+                                                <span class="badge bg-warning text-dark">Événement</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">@seance.TypeSalle</span>
+                                            }
+                                        </div>
+                                        <div class="small text-muted mb-2">
+                                            Salle : <strong>@seance.SalleNom</strong>
+                                            @if (seance.DateFin > seance.DateDebut)
+                                            {
+                                                <span> • Fin @seance.DateFin.ToString("HH:mm")</span>
+                                            }
+                                        </div>
+                                        <div class="mb-3">
+                                            <strong>@seance.Prix.ToString("0.00") MAD</strong>
+                                        </div>
+                                    </div>
+
+                                    <a asp-controller="Booking"
+                                       asp-action="SeatMap"
+                                       asp-route-seanceId="@seance.Id"
+                                       class="btn btn-primary btn-sm w-100">
+                                        Réserver
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

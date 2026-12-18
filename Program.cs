@@ -13,6 +13,8 @@ var builder = WebApplication.CreateBuilder(args);
 var cs = builder.Configuration.GetConnectionString("DefaultConnection")!;
 builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs));
 
+builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
+builder.Services.AddScoped<ISeatService, SeatService>();
 // ===== Identity =====
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 {

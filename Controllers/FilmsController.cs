@@ -2,8 +2,8 @@ using CineManager.Data;
 using CineManager.dtos;
 using CineManager.Models.Entities;
 using CineManager.Models.ViewModels;
-using CineManager.Services.Interface;
 using CineManager.Services;
+using CineManager.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +65,29 @@ public class FilmsController : Controller
 
         return View(viewModel);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id, DateTime? date)
+    {
+        var details = await _filmCatalogService.GetDetailsAsync(id, date);
+        if (details is null)
+            return NotFound();
+
+        var seancesParJour = details.Seances
+            .GroupBy(s => DateOnly.FromDateTime(s.DateDebut))
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key, g => g.OrderBy(s => s.DateDebut).ToList());
+
+        var vm = new FilmDetailsVm
+        {
+            Film = details,
+            DateSelectionnee = date?.Date,
+            SeancesParJour = seancesParJour
+        };
+
+        return View(vm);
+    }
+
     [Authorize(Roles = "Administrateur")]
     [HttpPost]
     public async Task<IActionResult> Create(Film film, IFormFile? affiche)

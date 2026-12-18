@@ -1,0 +1,285 @@
+﻿@model CineManager.dtos.SeatMapDto
+@using CineManager.Models.Enums
+@using System.Globalization
+
+@{
+    ViewData["Title"] = $"Choix des sièges — {Model.FilmTitre}";
+    var fr = new CultureInfo("fr-FR");
+    var rangees = Model.Sieges
+        .GroupBy(s => s.Rangee)
+        .OrderBy(g => g.Key)
+        .ToList();
+}
+
+<style>
+    .seat-screen {
+        height: 10px;
+        background: linear-gradient(180deg, #adb5bd, #e9ecef);
+        border-radius: 50% / 100% 100% 0 0;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .seat-btn {
+        width: 40px;
+        height: 36px;
+        padding: 0;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 6px 6px 3px 3px;
+        border: 1px solid transparent;
+        transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+        .seat-btn:not(:disabled):hover {
+            transform: translateY(-2px);
+        }
+
+    .seat-libre {
+        background-color: #ffffff;
+        border-color: #198754;
+        color: #198754;
+    }
+
+    .seat-vip {
+        background-color: #fff3cd;
+        border-color: #d39e00;
+        color: #856404;
+    }
+
+    .seat-selected {
+        background-color: #0d6efd !important;
+        border-color: #0a58ca !important;
+        color: #ffffff !important;
+    }
+
+    .seat-occupe {
+        background-color: #6c757d;
+        border-color: #5c636a;
+        color: #f8f9fa;
+        cursor: not-allowed;
+        opacity: 0.75;
+    }
+
+    .seat-verrouille {
+        background-color: #fd7e14;
+        border-color: #dc6502;
+        color: #ffffff;
+        cursor: not-allowed;
+        opacity: 0.85;
+    }
+
+    .legend-dot {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        vertical-align: middle;
+        margin-right: 4px;
+    }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h4 mb-1">@Model.FilmTitre</h1>
+            <p class="text-muted mb-0">
+                Salle : <strong>@Model.SalleNom</strong>
+                • @Model.DateDebut.ToString("dddd dd MMMM yyyy 'à' HH:mm", fr)
+            </p>
+        </div>
+        <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            ← Retour au catalogue
+        </a>
+    </div>
+
+    @if (TempData["BookingError"] is string errorMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+        </div>
+    }
+
+    @if (TempData["BookingSummary"] is string summaryMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @summaryMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+        </div>
+    }
+
+    <!-- Légende -->
+    <div class="d-flex flex-wrap gap-3 small mb-4">
+        <span><span class="legend-dot border border-success bg-white"></span> Libre</span>
+        <span><span class="legend-dot border border-warning bg-warning-subtle"></span> VIP</span>
+        <span><span class="legend-dot bg-primary"></span> Sélectionné</span>
+        <span><span class="legend-dot bg-secondary"></span> Occupé</span>
+        <span><span class="legend-dot" style="background-color:#fd7e14;"></span> Verrouillé</span>
+    </div>
+
+    <div class="row g-4">
+        <!-- Plan de salle -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="seat-screen mx-auto w-75 mb-1"></div>
+                        <small class="text-muted text-uppercase fw-semibold">Écran</small>
+                    </div>
+
+                    @if (rangees.Count == 0)
+                    {
+                        <div class="alert alert-info mb-0">
+                            Aucun siège configuré pour cette salle.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column gap-2 align-items-center overflow-auto pb-2">
+                            @foreach (var rangee in rangees)
+                            {
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-bold text-muted text-end" style="width: 24px;">
+                                        @rangee.Key
+                                    </span>
+
+                                    <div class="d-flex gap-1 flex-nowrap">
+                                        @foreach (var siege in rangee.OrderBy(s => s.Numero))
+                                        {
+                                            var estDesactive = siege.Etat == EtatSiege.Occupe || siege.Etat == EtatSiege.Verrouille;
+                                            var cssEtat = siege.Etat switch
+                                            {
+                                                EtatSiege.Occupe => "seat-occupe",
+                                                EtatSiege.Verrouille => "seat-verrouille",
+                                                EtatSiege.Vip => "seat-vip",
+                                                _ => "seat-libre"
+                                            };
+
+                                            <button type="button"
+                                                    class="seat-btn @cssEtat"
+                                                    data-seat-id="@siege.Id"
+                                                    data-seat-label="@($"{siege.Rangee}{siege.Numero}")"
+                                                    data-seat-price="@siege.Prix.ToString(CultureInfo.InvariantCulture)"
+                                                    title="@($"{siege.Rangee}{siege.Numero} — {siege.Prix:0.00} MAD ({siege.Etat})")"
+                                                    disabled="@(estDesactive ? "disabled" : null)">
+                                                @siege.Numero
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Panier / Résumé -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm sticky-top" style="top: 1rem;">
+                <div class="card-header bg-light fw-semibold">
+                    Votre sélection
+                </div>
+                <div class="card-body">
+                    <form asp-controller="Booking" asp-action="Checkout" method="post" id="seat-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="seanceId" value="@Model.SeanceId" />
+                        <div id="hidden-seat-inputs"></div>
+
+                        <p class="small text-muted mb-2">
+                            Maximum <strong>@Model.MaxSiegesParReservation</strong> sièges par réservation.
+                        </p>
+
+                        <div id="selected-seats-list" class="mb-3 small text-muted">
+                            Aucun siège sélectionné.
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
+                            <span class="fw-semibold">Total</span>
+                            <span class="fs-5 fw-bold" id="selected-total">0,00 MAD</span>
+                        </div>
+
+                        <div id="seat-warning" class="alert alert-warning py-2 px-3 small d-none"></div>
+
+                        <button type="submit" id="checkout-btn" class="btn btn-primary w-100" disabled>
+                            Valider la sélection
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const maxSeats = @Model.MaxSiegesParReservation;
+            const selected = new Map(); // id -> { label, price }
+
+            const seatButtons = document.querySelectorAll('.seat-btn:not(:disabled)');
+            const listEl = document.getElementById('selected-seats-list');
+            const totalEl = document.getElementById('selected-total');
+            const inputsEl = document.getElementById('hidden-seat-inputs');
+            const checkoutBtn = document.getElementById('checkout-btn');
+            const warningEl = document.getElementById('seat-warning');
+
+            function showWarning(msg) {
+                warningEl.textContent = msg;
+                warningEl.classList.remove('d-none');
+                setTimeout(() => warningEl.classList.add('d-none'), 3000);
+            }
+
+            function renderSummary() {
+                inputsEl.innerHTML = '';
+
+                if (selected.size === 0) {
+                    listEl.innerHTML = 'Aucun siège sélectionné.';
+                    totalEl.textContent = '0,00 MAD';
+                    checkoutBtn.disabled = true;
+                    return;
+                }
+
+                const labels = [];
+                let total = 0;
+
+                selected.forEach((info, id) => {
+                    labels.push(`<span class="badge bg-primary me-1 mb-1">${info.label}</span>`);
+                    total += info.price;
+
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'siegeIds';
+                    input.value = id;
+                    inputsEl.appendChild(input);
+                });
+
+                listEl.innerHTML = labels.join('');
+                totalEl.textContent = `${total.toFixed(2).replace('.', ',')} MAD`;
+                checkoutBtn.disabled = false;
+            }
+
+            seatButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.seatId;
+                    const label = btn.dataset.seatLabel;
+                    const price = parseFloat(btn.dataset.seatPrice || '0');
+
+                    if (selected.has(id)) {
+                        selected.delete(id);
+                        btn.classList.remove('seat-selected');
+                    } else {
+                        if (selected.size >= maxSeats) {
+                            showWarning(`Vous ne pouvez pas sélectionner plus de ${maxSeats} sièges.`);
+                            return;
+                        }
+                        selected.set(id, { label, price });
+                        btn.classList.add('seat-selected');
+                    }
+
+                    renderSummary();
+                });
+            });
+        })();
+    </script>
+}

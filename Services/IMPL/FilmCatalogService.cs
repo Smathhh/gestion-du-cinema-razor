@@ -104,4 +104,71 @@ public class FilmCatalogService : IFilmCatalogService
             .OrderBy(d => d)
             .ToListAsync();
     }
+
+    public async Task<FilmDetailsDto?> GetDetailsAsync(int id, DateTime? date)
+    {
+        var film = await _context.Films
+            .AsNoTracking()
+            .FirstOrDefaultAsync(f => f.Id == id);
+
+        if (film is null)
+            return null;
+
+        var seancesQuery = _context.Seances
+            .AsNoTracking()
+            .Where(s => s.FilmId == id && !s.EstAnnulee);
+
+        if (date.HasValue)
+        {
+            var jour = date.Value.Date;
+            seancesQuery = seancesQuery.Where(s => s.DateHeureDebut.Date == jour);
+        }
+
+        var tarifs = await _context.Tarifs
+            .AsNoTracking()
+            .ToListAsync();
+
+        var seancesBrutes = await seancesQuery
+            .OrderBy(s => s.DateHeureDebut)
+            .Select(s => new
+            {
+                s.Id,
+                s.DateHeureDebut,
+                s.DateHeureFin,
+                SalleNom = s.Salle.Nom,
+                TypeSalle = s.Salle.Type,
+                s.Type
+            })
+            .ToListAsync();
+
+        var seances = seancesBrutes.Select(s =>
+        {
+            var tarif = tarifs.FirstOrDefault(t => t.TypeSalle == s.TypeSalle && t.TypeSeance == s.Type);
+            return new SeanceSlotDto
+            {
+                Id = s.Id,
+                DateDebut = s.DateHeureDebut,
+                DateFin = s.DateHeureFin,
+                SalleNom = s.SalleNom,
+                TypeSalle = s.TypeSalle.ToString(),
+                TypeSeance = s.Type.ToString(),
+                EstEvenement = s.Type == TypeSeance.Evenement,
+                Prix = tarif?.Prix ?? 0m
+            };
+        }).ToList();
+
+        return new FilmDetailsDto
+        {
+            Id = film.Id,
+            Titre = film.Titre,
+            Synopsis = film.Synopsis,
+            DureeMinutes = film.DureeMinutes,
+            Genre = film.Genre,
+            Realisateur = film.Realisateur,
+            Classification = film.ClassificationAge,
+            AfficheUrl = film.AfficheUrl,
+            EstALAffiche = film.EstALAffiche,
+            Seances = seances
+        };
+    }
 }
