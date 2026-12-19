@@ -1,0 +1,34 @@
+﻿@model CineManager.Models.Entities.Tarif
+@using CineManager.Models.Entities
+@{
+    ViewData["Title"] = "Nouveau tarif";
+}
+
+<h2>Nouveau tarif</h2>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="TypeSalle" class="form-label">Type de salle</label>
+        <select asp-for="TypeSalle" asp-items="Html.GetEnumSelectList<TypeSalle>()" class="form-select"></select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="TypeSeance" class="form-label">Type de séance</label>
+        <select asp-for="TypeSeance" asp-items="Html.GetEnumSelectList<TypeSeance>()" class="form-select"></select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Prix" class="form-label">Prix (MAD)</label>
+        <input asp-for="Prix" class="form-control" />
+        <span asp-validation-for="Prix" class="text-danger"></span>
+    </div>
+
+    <button class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index" class="btn btn-secondary">Annuler</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

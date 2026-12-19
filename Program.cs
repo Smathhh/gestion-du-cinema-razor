@@ -47,6 +47,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 // ===== MVC + Anti-CSRF =====
 builder.Services.AddControllersWithViews(o =>
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddScoped<ITarifService, TarifService>();
 
 // ===== Services métier =====
 builder.Services.AddHttpContextAccessor();

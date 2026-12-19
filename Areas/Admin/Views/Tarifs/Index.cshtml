@@ -1,0 +1,41 @@
+﻿@model List<CineManager.Models.Entities.Tarif>
+@{
+    ViewData["Title"] = "Tarifs";
+}
+
+<h2>Tarifs</h2>
+
+@if (TempData["Succes"] != null)
+{
+    <div class="alert alert-success">@TempData["Succes"]</div>
+}
+
+<p><a asp-action="Create" class="btn btn-primary">Nouveau tarif</a></p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Type de salle</th>
+            <th>Type de séance</th>
+            <th>Prix (MAD)</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var t in Model)
+        {
+            <tr>
+                <td>@t.TypeSalle</td>
+                <td>@t.TypeSeance</td>
+                <td>@t.Prix.ToString("0.00")</td>
+                <td class="d-flex gap-2">
+                    <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                    <form asp-action="Delete" asp-route-id="@t.Id" method="post"
+                          onsubmit="return confirm('Supprimer ce tarif ?');">
+                        <button class="btn btn-sm btn-outline-danger">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
