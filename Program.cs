@@ -57,7 +57,8 @@ builder.Services.AddScoped<IFileUploadService, FileUploadService>();
 builder.Services.AddScoped<IFilmService, FilmService>();
 builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
 builder.Services.AddScoped<IAfficheService, AfficheService>();
-
+builder.Services.AddScoped<IQrCodeService, QrCodeService>();
+builder.Services.AddScoped<ITicketService, TicketService>();
 var app = builder.Build();
 
 // ===== Compte admin (développement uniquement) =====

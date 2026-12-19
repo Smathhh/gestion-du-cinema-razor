@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Reflection.Emit;
 namespace CineManager.Data;
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
@@ -23,6 +24,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<LogAction> Logs => Set<LogAction>();
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<Billet>()
+       .HasIndex(b => b.Reference)
+        .IsUnique();
+
         base.OnModelCreating(b); 
         b.Entity<Seance>().HasOne(s => s.Film).WithMany(f => f.Seances)
         .HasForeignKey(s => s.FilmId).OnDelete(DeleteBehavior.Restrict);

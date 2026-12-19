@@ -1,0 +1,36 @@
+﻿@model List<CineManager.Models.DTOs.TicketDto>
+@{
+    ViewData["Title"] = "Mes billets";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Billets de réservation</h2>
+        <button type="button" class="btn btn-outline-secondary d-print-none" onclick="window.print()">
+            Imprimer
+        </button>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var ticket in Model)
+        {
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-body d-flex justify-content-between align-items-center gap-3">
+                        <div>
+                            <h5 class="card-title mb-1">@ticket.FilmTitre</h5>
+                            <p class="mb-1 text-muted">@ticket.DateSeance.ToString("dd/MM/yyyy HH:mm") — @ticket.SalleNom</p>
+                            <p class="mb-2"><strong>Réf :</strong> @ticket.Reference</p>
+                            <a asp-action="DownloadPdf"
+                               asp-route-billetId="@ticket.BilletId"
+                               class="btn btn-sm btn-primary d-print-none">
+                                Télécharger PDF
+                            </a>
+                        </div>
+                        <img src="@ticket.QrDataUri" alt="QR @ticket.Reference" width="120" height="120" />
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
