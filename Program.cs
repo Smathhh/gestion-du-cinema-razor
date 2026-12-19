@@ -15,6 +15,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs));
 
 builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
 builder.Services.AddScoped<ISeatService, SeatService>();
+
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+});
+
+
+builder.Services.AddScoped<IBookingService, BookingService>();
 // ===== Identity =====
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 {
@@ -130,3 +141,7 @@ app.MapControllerRoute("areas", "{area:exists}/{controller=Home}/{action=Index}/
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+app.UseAuthentication();
+app.UseSession();
+app.UseAuthorization();

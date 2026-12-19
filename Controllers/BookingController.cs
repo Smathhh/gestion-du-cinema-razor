@@ -1,4 +1,6 @@
-﻿using CineManager.dtos;
+﻿using System.Security.Claims;
+using CineManager.dtos;
+using CineManager.Models.ViewModels;
 using CineManager.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,10 +9,28 @@ namespace CineManager.Controllers;
 public class BookingController : Controller
 {
     private readonly ISeatService _seatService;
+    private readonly IBookingService _bookingService;
 
-    public BookingController(ISeatService seatService)
+    public BookingController(ISeatService seatService, IBookingService bookingService)
     {
         _seatService = seatService;
+        _bookingService = bookingService;
+    }
+
+    private string GetLockUserId()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrWhiteSpace(userId))
+            return userId;
+
+        const string sessionKey = "CineManager.GuestLockId";
+        var guestId = HttpContext.Session.GetString(sessionKey);
+        if (string.IsNullOrWhiteSpace(guestId))
+        {
+            guestId = $"guest-{Guid.NewGuid():N}";
+            HttpContext.Session.SetString(sessionKey, guestId);
+        }
+        return guestId;
     }
 
     [HttpGet]
@@ -38,7 +58,7 @@ public class BookingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Checkout(int seanceId, List<int> siegeIds)
+    public async Task<IActionResult> Checkout(int seanceId, List<int> siegeIds, string? codePromo = null)
     {
         if (seanceId <= 0 || siegeIds is null || siegeIds.Count == 0)
         {
@@ -55,20 +75,79 @@ public class BookingController : Controller
             return RedirectToAction(nameof(SeatMap), new { seanceId });
         }
 
-        foreach (var siegeId in distinctIds)
+        var lockUserId = GetLockUserId();
+        var (lockOk, lockError, expireLe) = await _bookingService.VerrouillerSiegesAsync(
+            seanceId, distinctIds, lockUserId, dureeMinutes: 10);
+
+        if (!lockOk)
         {
-            var disponible = await _seatService.EstSiegeDisponibleAsync(seanceId, siegeId);
-            if (!disponible)
-            {
-                TempData["BookingError"] = "Un ou plusieurs sièges sélectionnés ne sont plus disponibles.";
-                return RedirectToAction(nameof(SeatMap), new { seanceId });
-            }
+            TempData["BookingError"] = lockError ?? "Impossible de verrouiller les sièges sélectionnés.";
+            return RedirectToAction(nameof(SeatMap), new { seanceId });
         }
 
         var selection = seatMap.Sieges.Where(s => distinctIds.Contains(s.Id)).ToList();
-        var total = selection.Sum(s => s.Prix);
+        var sousTotal = selection.Sum(s => s.Prix);
+        var remise = (!string.IsNullOrWhiteSpace(codePromo) && codePromo.Trim().Equals("EMSI10", StringComparison.OrdinalIgnoreCase))
+            ? Math.Round(sousTotal * 0.10m, 2)
+            : 0m;
 
-        TempData["BookingSummary"] = $"{selection.Count} siège(s) sélectionné(s) — Total : {total:0.00} MAD";
-        return RedirectToAction(nameof(SeatMap), new { seanceId });
+        var remainingMinutes = expireLe.HasValue
+            ? Math.Max(1, (int)Math.Ceiling((expireLe.Value - DateTime.UtcNow).TotalMinutes))
+            : 10;
+
+        var vm = new CheckoutVm
+        {
+            SeatMap = seatMap,
+            SiegesSelectionnes = selection,
+            CodePromo = codePromo,
+            SousTotal = sousTotal,
+            Remise = remise,
+            TotalAPayer = Math.Max(0m, sousTotal - remise),
+            LockMinutesRemaining = remainingMinutes
+        };
+
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Confirm(CheckoutRequestDto request)
+    {
+        if (request.SeanceId <= 0 || request.SiegeIds.Count == 0)
+        {
+            TempData["BookingError"] = "Sélection invalide.";
+            return RedirectToAction(nameof(SeatMap), new { seanceId = request.SeanceId });
+        }
+
+        var authUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var lockUserId = authUserId ?? GetLockUserId();
+
+        var (ok, error, confirmation) = await _bookingService.ConfirmerReservationAsync(
+            request.SeanceId,
+            request.SiegeIds,
+            userId: lockUserId,
+            codePromo: request.CodePromo);
+
+        if (!ok || confirmation is null)
+        {
+            TempData["BookingError"] = error ?? "La confirmation de réservation a échoué.";
+            return RedirectToAction(nameof(SeatMap), new { seanceId = request.SeanceId });
+        }
+
+        return RedirectToAction(nameof(Confirmation), new { id = confirmation.ReservationId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Confirmation(int id)
+    {
+        var authUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var lockUserId = authUserId ?? GetLockUserId();
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Caissier");
+
+        var dto = await _bookingService.GetConfirmationAsync(id, lockUserId, isStaff);
+        if (dto is null)
+            return NotFound();
+
+        return View(dto);
     }
 }

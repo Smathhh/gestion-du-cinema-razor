@@ -1,0 +1,104 @@
+﻿@model CineManager.Models.ViewModels.CheckoutVm
+@using System.Globalization
+
+@{
+    ViewData["Title"] = $"Finaliser la réservation — {Model.SeatMap.FilmTitre}";
+    var fr = new CultureInfo("fr-FR");
+}
+
+<div class="container py-4">
+    <div class="row g-4 justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <h1 class="h4 mb-1">Récapitulatif de réservation</h1>
+                            <p class="text-muted mb-0">
+                                <strong>@Model.SeatMap.FilmTitre</strong> — Salle @Model.SeatMap.SalleNom
+                            </p>
+                        </div>
+                        <span class="badge bg-warning text-dark">
+                            Sièges verrouillés (~@Model.LockMinutesRemaining min)
+                        </span>
+                    </div>
+
+                    <p class="small text-muted mb-3">
+                        Séance : @Model.SeatMap.DateDebut.ToString("dddd dd MMMM yyyy 'à' HH:mm", fr)
+                    </p>
+
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Siège</th>
+                                    <th>Type</th>
+                                    <th class="text-end">Prix</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var siege in Model.SiegesSelectionnes)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@siege.Rangee@siege.Numero</td>
+                                        <td>@(siege.EstVip ? "VIP" : "Standard")</td>
+                                        <td class="text-end">@siege.Prix.ToString("0.00") MAD</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <form asp-controller="Booking" asp-action="Confirm" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="SeanceId" value="@Model.SeatMap.SeanceId" />
+                        @foreach (var siege in Model.SiegesSelectionnes)
+                        {
+                            <input type="hidden" name="SiegeIds" value="@siege.Id" />
+                        }
+
+                        <div class="mb-3" style="max-width: 320px;">
+                            <label for="CodePromo" class="form-label">Code promo (optionnel)</label>
+                            <input type="text"
+                                   id="CodePromo"
+                                   name="CodePromo"
+                                   value="@Model.CodePromo"
+                                   class="form-control"
+                                   placeholder="Ex. EMSI10" />
+                        </div>
+
+                        <div class="border-top pt-3 mb-4">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>Sous-total</span>
+                                <span>@Model.SousTotal.ToString("0.00") MAD</span>
+                            </div>
+                            @if (Model.Remise > 0)
+                            {
+                                <div class="d-flex justify-content-between small text-success mb-1">
+                                    <span>Remise</span>
+                                    <span>-@Model.Remise.ToString("0.00") MAD</span>
+                                </div>
+                            }
+                            <div class="d-flex justify-content-between fw-bold fs-5">
+                                <span>Total à payer</span>
+                                <span>@Model.TotalAPayer.ToString("0.00") MAD</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-success">
+                                Confirmer et générer le billet
+                            </button>
+                            <a asp-controller="Booking"
+                               asp-action="SeatMap"
+                               asp-route-seanceId="@Model.SeatMap.SeanceId"
+                               class="btn btn-outline-secondary">
+                                ← Modifier les sièges
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
