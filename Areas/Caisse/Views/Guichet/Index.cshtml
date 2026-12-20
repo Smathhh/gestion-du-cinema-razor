@@ -1,0 +1,38 @@
+﻿@model IEnumerable<CineManager.dtos.SeanceDuJourDto>
+@{
+    ViewData["Title"] = "Vente au guichet — Séances du jour";
+}
+
+<h2>Séances du jour</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Heure</th>
+            <th>Film</th>
+            <th>Salle</th>
+            <th>Places restantes</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td>@s.DateHeureDebut.ToString("HH:mm")</td>
+                <td>@s.FilmTitre</td>
+                <td>@s.SalleNom</td>
+                <td>@s.PlacesRestantes</td>
+                <td>
+                    <a class="btn btn-primary btn-sm"
+                       asp-area="Caisse"
+                       asp-controller="Guichet"
+                       asp-action="SeatMap"
+                       asp-route-seanceId="@s.SeanceId">
+                        Sélectionner les sièges
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

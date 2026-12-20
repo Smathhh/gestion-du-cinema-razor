@@ -1,0 +1,40 @@
+﻿@model CineManager.dtos.VenteGuichetVm
+@{
+    ViewData["Title"] = "Plan de salle — Guichet";
+}
+
+<h2>Plan de salle (Guichet)</h2>
+
+<form asp-area="Caisse" asp-controller="Guichet" asp-action="Vendre" method="post" id="formVenteGuichet">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <input type="hidden" asp-for="SeanceId" />
+    <div id="siegesSelectionnesContainer"></div>
+
+    @* Réutiliser ici le partial JS commun du plan de salle (ex. _SeatMapPartial) *@
+
+    <div class="row mt-3">
+        <div class="col-md-4">
+            <label asp-for="ModePaiement" class="form-label">Mode de paiement</label>
+            <select asp-for="ModePaiement" class="form-select">
+                <option value="Especes">Espèces</option>
+                <option value="Carte">Carte bancaire</option>
+                <option value="BonCadeau">Bon cadeau</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="CodePromo" class="form-label">Code promo (optionnel)</label>
+            <input asp-for="CodePromo" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="EmailClient" class="form-label">E-mail client (optionnel)</label>
+            <input asp-for="EmailClient" class="form-control" type="email" />
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-success">Encaisser et imprimer</button>
+        <a asp-action="Index" class="btn btn-secondary">Retour</a>
+    </div>
+</form>

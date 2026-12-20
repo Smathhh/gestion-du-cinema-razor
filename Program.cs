@@ -26,6 +26,14 @@ builder.Services.AddSession(options =>
 
 
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<ITicketMailer, TicketMailer>();
+builder.Services.AddScoped<ICashierService, CashierService>();
+builder.Services.AddScoped<ITicketValidationService, TicketValidationService>();
+// Exemple à adapter selon le nom réel de ta classe et de son namespace
+builder.Services.AddScoped<IEmailService, NullEmailService>();
+
+
+
 // ===== Identity =====
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 {

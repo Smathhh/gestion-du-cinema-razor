@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -28,38 +28,38 @@
 
                         @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Client"))
                         {
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Seances" asp-action="Index">Séances</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Reservations" asp-action="MesReservations">Mes réservations</a>
-                        </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Seances" asp-action="Index">Séances</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Reservations" asp-action="MesReservations">Mes réservations</a>
+                            </li>
                         }
 
-                        @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Caissier"))
+                        @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Caissier") || User.IsInRole("Administrateur")))
                         {
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Guichet" asp-action="Index">Guichet</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Billets" asp-action="Validation">Validation billets</a>
-                        </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="Caisse" asp-controller="Guichet" asp-action="Index">Guichet</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="Caisse" asp-controller="Controle" asp-action="Index">Validation billets</a>
+                            </li>
                         }
 
                         @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Administrateur"))
                         {
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Salles" asp-action="Index">Salles</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Films" asp-action="Index">Films</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Seances" asp-action="Manage">Gestion séances</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Utilisateurs" asp-action="Index">Utilisateurs</a>
-                        </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Salles" asp-action="Index">Salles</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Films" asp-action="Index">Films</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Seances" asp-action="Manage">Gestion séances</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Utilisateurs" asp-action="Index">Utilisateurs</a>
+                            </li>
                         }
                     </ul>
 

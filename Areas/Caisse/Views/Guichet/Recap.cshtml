@@ -1,0 +1,22 @@
+﻿@{
+    ViewData["Title"] = "Récapitulatif de vente";
+    var reservationId = (int)ViewBag.ReservationId;
+}
+
+<div class="alert alert-success">
+    <h4>Vente enregistrée — Réservation #@reservationId</h4>
+    <p>Les billets sont prêts pour l'impression immédiate.</p>
+</div>
+
+<div class="d-flex gap-2">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimer le reçu</button>
+    <a class="btn btn-outline-dark"
+       target="_blank"
+       asp-area=""
+       asp-controller="Ticket"
+       asp-action="Pdf"
+       asp-route-reservationId="@reservationId">
+        Télécharger PDF billets
+    </a>
+    <a class="btn btn-secondary" asp-action="Index">Nouvelle vente</a>
+</div>
