@@ -1,5 +1,6 @@
 ﻿using CineManager.Data;
 using CineManager.dtos;
+using CineManager.DTOs;
 using CineManager.Models.Entities;
 using CineManager.Services.Interface;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,46 @@ public class CashierService : ICashierService
                 s.DateHeureDebut,
                 s.Salle != null ? s.Salle.Sieges.Count - s.SiegesReserves.Count : 0))
             .ToListAsync();
+    }
+
+    public async Task<List<RemplissageDto>> GetRemplissageAsync(DateTime jour)
+    {
+        var debut = jour.Date;
+        var fin = debut.AddDays(1);
+
+        var seances = await _db.Seances
+            .AsNoTracking()
+            .Where(s => s.DateHeureDebut >= debut && s.DateHeureDebut < fin)
+            .OrderBy(s => s.DateHeureDebut)
+            .Select(s => new
+            {
+                s.Id,
+                Heure = s.DateHeureDebut.ToString("HH:mm"),
+                FilmTitre = s.Film != null ? s.Film.Titre : "Film",
+                SalleNom = s.Salle != null ? s.Salle.Nom : "Salle",
+                Capacite = s.Salle != null ? s.Salle.Sieges.Count : 0,
+                Vendus = _db.Reservations
+                    .Where(r => r.SeanceId == s.Id)
+                    .SelectMany(r => r.Sieges)
+                    .Count()
+            })
+            .ToListAsync();
+
+        return seances.Select(s =>
+        {
+            var pct = s.Capacite > 0
+                ? Math.Round((double)s.Vendus * 100.0 / s.Capacite, 1)
+                : 0.0;
+
+            return new RemplissageDto
+            {
+                SeanceId = s.Id,
+                Seance = $"{s.Heure} - {s.FilmTitre} ({s.SalleNom})",
+                Vendus = s.Vendus,
+                Capacite = s.Capacite,
+                Pourcentage = pct
+            };
+        }).ToList();
     }
 
     public async Task<decimal> CalculerMontantAsync(int seanceId, IEnumerable<int> siegeIds)

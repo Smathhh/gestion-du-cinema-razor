@@ -1,0 +1,43 @@
+﻿@model List<CineManager.DTOs.RemplissageDto>
+@{
+    ViewData["Title"] = "Remplissage des séances du jour";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Remplissage des séances du jour</h2>
+    <div class="text-muted small">
+        Mise à jour auto (15s) — Dernier refresh : <span id="lastRefresh">--:--:--</span>
+    </div>
+</div>
+
+<table class="table table-bordered table-striped align-middle" id="remplissageTable">
+    <thead class="table-dark">
+        <tr>
+            <th>Séance</th>
+            <th>Vendus</th>
+            <th>Capacité</th>
+            <th style="width: 30%;">Remplissage</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Seance</td>
+                <td>@item.Vendus</td>
+                <td>@item.Capacite</td>
+                <td>
+                    <div class="progress">
+                        <div class="progress-bar" role="progressbar" style="width: @item.Pourcentage%;">
+                            @item.Pourcentage%
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script src="~/js/remplissage.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,103 @@
+﻿@model CineManager.Models.DTOs.DashboardDto
+@using CineManager.Models.DTOs
+@{
+    ViewData["Title"] = "Tableau de bord statistique";
+    var occupation = ViewBag.Occupation as List<OccupationSalleDto> ?? new();
+    var topFilms = ViewBag.TopFilms as List<FilmTopDto> ?? new();
+}
+
+<h2>Tableau de bord statistique</h2>
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-auto">
+        <input type="date" name="debut" value="@ViewBag.Debut" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <input type="date" name="fin" value="@ViewBag.Fin" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Filtrer</button>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card p-3">
+            <strong>Réservations payées</strong>
+            <div class="fs-4">@Model.NombreReservationsPayees</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <strong>Places vendues</strong>
+            <div class="fs-4">@Model.PlacesVendues</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <strong>Recettes (MAD)</strong>
+            <div class="fs-4">@Model.RecettesTotales.ToString("N2")</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <strong>Occupation moyenne</strong>
+            <div class="fs-4">@Model.TauxOccupationMoyen %</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <canvas id="chartFrequentation"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <canvas id="chartRecettes"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <canvas id="chartOccupation"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h4>Top films</h4>
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Film</th>
+                        <th>Places</th>
+                        <th>Recettes (MAD)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in topFilms)
+                    {
+                        <tr>
+                            <td>@f.Titre</td>
+                            <td>@f.PlacesVendues</td>
+                            <td>@f.Recettes.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="dashboard-config"
+     data-url="@Url.Action("DataJson", "Dashboard", new { area = "Admin" })"
+     data-debut="@ViewBag.Debut"
+     data-fin="@ViewBag.Fin"></div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

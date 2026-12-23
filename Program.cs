@@ -31,6 +31,8 @@ builder.Services.AddScoped<ICashierService, CashierService>();
 builder.Services.AddScoped<ITicketValidationService, TicketValidationService>();
 // Exemple à adapter selon le nom réel de ta classe et de son namespace
 builder.Services.AddScoped<IEmailService, NullEmailService>();
+builder.Services.AddScoped<IEvenementService, EvenementService>();
+
 
 
 

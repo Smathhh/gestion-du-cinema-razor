@@ -1,6 +1,8 @@
 ﻿using System.Security.Claims;
 using CineManager.dtos;
+using CineManager.DTOs;
 using CineManager.Services;
+using CineManager.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,7 +10,6 @@ namespace CineManager.Areas.Caisse.controller;
 
 [Area("Caisse")]
 [Authorize(Roles = "Caissier,Administrateur")]
-
 public class GuichetController : Controller
 {
     private readonly ICashierService _cashierService;
@@ -22,6 +23,20 @@ public class GuichetController : Controller
     {
         var seances = await _cashierService.GetSeancesDuJourAsync();
         return View(seances);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Remplissage()
+    {
+        var data = await _cashierService.GetRemplissageAsync(DateTime.Today);
+        return View(data);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> RemplissageData()
+    {
+        var data = await _cashierService.GetRemplissageAsync(DateTime.Today);
+        return Json(data);
     }
 
     public IActionResult SeatMap(int seanceId)
