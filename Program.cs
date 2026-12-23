@@ -1,3 +1,4 @@
+using CineManager.BackgroundTasks;
 using CineManager.Data;
 using CineManager.Models.Entities;
 using CineManager.Services;
@@ -13,9 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 var cs = builder.Configuration.GetConnectionString("DefaultConnection")!;
 builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs));
 
-builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
-builder.Services.AddScoped<ISeatService, SeatService>();
-
+// ===== Session =====
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
@@ -23,18 +22,6 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
     options.IdleTimeout = TimeSpan.FromMinutes(30);
 });
-
-
-builder.Services.AddScoped<IBookingService, BookingService>();
-builder.Services.AddScoped<ITicketMailer, TicketMailer>();
-builder.Services.AddScoped<ICashierService, CashierService>();
-builder.Services.AddScoped<ITicketValidationService, TicketValidationService>();
-// Exemple à adapter selon le nom réel de ta classe et de son namespace
-builder.Services.AddScoped<IEmailService, NullEmailService>();
-builder.Services.AddScoped<IEvenementService, EvenementService>();
-
-
-
 
 // ===== Identity =====
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
@@ -68,18 +55,32 @@ builder.Services.ConfigureApplicationCookie(o =>
 // ===== MVC + Anti-CSRF =====
 builder.Services.AddControllersWithViews(o =>
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
-builder.Services.AddScoped<ITarifService, TarifService>();
+builder.Services.AddHttpContextAccessor();
 
 // ===== Services métier =====
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<IAuditService, AuditService>();
-builder.Services.AddScoped<IFileValidator, FileValidator>();
-builder.Services.AddScoped<IFileUploadService, FileUploadService>();
+builder.Services.AddScoped<ISalleService, SalleService>();
+builder.Services.AddScoped<ISeanceService, SeanceService>();
+builder.Services.AddScoped<ITarifService, TarifService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IFilmService, FilmService>();
 builder.Services.AddScoped<IFilmCatalogService, FilmCatalogService>();
 builder.Services.AddScoped<IAfficheService, AfficheService>();
-builder.Services.AddScoped<IQrCodeService, QrCodeService>();
+builder.Services.AddScoped<IEvenementService, EvenementService>();
+builder.Services.AddScoped<ISeatService, SeatService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<ICashierService, CashierService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<ITicketValidationService, TicketValidationService>();
+builder.Services.AddScoped<ITicketMailer, TicketMailer>();
+builder.Services.AddScoped<IEmailService, NullEmailService>();
+builder.Services.AddScoped<IQrCodeService, QrCodeService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IFileValidator, FileValidator>();
+builder.Services.AddScoped<IFileUploadService, FileUploadService>();
+
+// ===== Tâche de fond : libération des sièges expirés =====
+builder.Services.AddHostedService<LiberationSiegesService>();
+
 var app = builder.Build();
 
 // ===== Compte admin (développement uniquement) =====
@@ -126,6 +127,7 @@ if (app.Environment.IsDevelopment())
     Console.WriteLine("ADMIN PRÊT : " + email);
 }
 
+// ===== Pipeline HTTP =====
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -144,6 +146,7 @@ app.Use(async (ctx, next) =>
 
 app.UseStaticFiles();
 app.UseRouting();
+app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -151,7 +154,3 @@ app.MapControllerRoute("areas", "{area:exists}/{controller=Home}/{action=Index}/
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
-
-app.UseAuthentication();
-app.UseSession();
-app.UseAuthorization();
