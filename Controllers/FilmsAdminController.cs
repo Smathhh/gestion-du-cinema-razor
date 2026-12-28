@@ -1,3 +1,4 @@
+using CineManager.Models.DTOs;
 using CineManager.Models.Entities;
 using CineManager.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
@@ -10,10 +11,12 @@ namespace CineManager.Controllers
     public class FilmsAdminController : Controller
     {
         private readonly IFilmService _filmService;
+        private readonly ISynopsisGeneratorService _synopsisService;
 
-        public FilmsAdminController(IFilmService filmService)
+        public FilmsAdminController(IFilmService filmService, ISynopsisGeneratorService synopsisService)
         {
             _filmService = filmService;
+            _synopsisService = synopsisService;
         }
 
         [HttpGet("")]
@@ -80,6 +83,16 @@ namespace CineManager.Controllers
             }
         }
 
+        [HttpPost("GenererSynopsis")]
+        public async Task<IActionResult> GenererSynopsis([FromBody] SynopsisRequestDto req, CancellationToken ct)
+        {
+            var texte = string.IsNullOrWhiteSpace(req.SynopsisExistant)
+                ? await _synopsisService.GenererAsync(req.Titre, req.Genre ?? "Drame", ct)
+                : await _synopsisService.ReformulerAsync(req.SynopsisExistant, ct);
+
+            return Ok(new { synopsis = texte });
+        }
+
         [HttpPost("Delete/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
@@ -97,5 +110,4 @@ namespace CineManager.Controllers
             return RedirectToAction(nameof(Index));
         }
     }
-
 }

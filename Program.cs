@@ -39,6 +39,18 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
+// ===== Exports & IA =====
+builder.Services.AddScoped<IExportService, ExportService>();
+builder.Services.AddScoped<IAffluencePredictionService, AffluencePredictionService>();
+
+var aiBaseUrl = builder.Configuration["Ai:BaseUrl"];
+builder.Services.AddHttpClient<ISynopsisGeneratorService, SynopsisGeneratorService>(client =>
+{
+    if (!string.IsNullOrWhiteSpace(aiBaseUrl))
+        client.BaseAddress = new Uri(aiBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+
 // ===== Cookie sécurisé =====
 builder.Services.ConfigureApplicationCookie(o =>
 {

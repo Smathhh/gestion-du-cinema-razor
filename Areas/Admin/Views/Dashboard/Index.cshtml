@@ -19,6 +19,18 @@
         <button type="submit" class="btn btn-primary">Filtrer</button>
     </div>
 </form>
+<div class="col-auto">
+    <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportPdf"
+       asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
+       class="btn btn-outline-danger">Export PDF</a>
+    <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportExcel"
+       asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
+       class="btn btn-outline-success">Export Excel</a>
+    <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportReservationsExcel"
+       asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
+       class="btn btn-outline-secondary">Export Réservations</a>
+</div>
+
 
 <div class="row g-3 mb-4">
     <div class="col-md-3">
