@@ -1,7 +1,7 @@
-﻿using CineManager.Data;
+using CineManager.Data;
 using CineManager.Models.Entities;
-using CineManager.Models.Enums;
 using CineManager.Models.ViewModels;
+using CineManager.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,17 +13,23 @@ namespace CineManager.Controllers;
 public class ReservationsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly IAuditService _audit;
 
-    public ReservationsController(ApplicationDbContext context)
+    public ReservationsController(ApplicationDbContext context, IAuditService audit)
     {
         _context = context;
+        _audit = audit;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var now = DateTime.UtcNow;
+        var now = DateTime.Now;
+
+        var aCarteFidelite = await _context.CartesFidelite
+            .AsNoTracking()
+            .AnyAsync(c => c.UserId == userId);
 
         var reservations = await _context.Reservations
             .AsNoTracking()
@@ -37,8 +43,10 @@ public class ReservationsController : Controller
 
         var items = reservations.Select(r =>
         {
-            var peutAnnuler = r.Statut == StatutReservation.Payee
-                              && r.Seance.DateHeureDebut > now.AddHours(2);
+            // BF15 : annulation avant le début de la séance réservée aux titulaires d'une carte de fidélité
+            var peutAnnuler = aCarteFidelite
+                              && r.Statut == StatutReservation.Payee
+                              && r.Seance.DateHeureDebut > now;
 
             return new ReservationResumeDto
             {
@@ -68,20 +76,35 @@ public class ReservationsController : Controller
                 .ToList()
         };
 
-        return View(vm);
+        ViewBag.ACarteFidelite = aCarteFidelite;
+        return View("Index", vm);
     }
+
+    [HttpGet]
+    public Task<IActionResult> MesReservations() => Index();
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var now = DateTime.UtcNow;
+        var now = DateTime.Now;
+
+        var aCarteFidelite = await _context.CartesFidelite
+            .AsNoTracking()
+            .AnyAsync(c => c.UserId == userId);
+
+        if (!aCarteFidelite)
+        {
+            TempData["ReservationError"] = "L'annulation est réservée aux membres titulaires d'une carte de fidélité.";
+            return RedirectToAction(nameof(Index));
+        }
 
         await using var tx = await _context.Database.BeginTransactionAsync();
 
         var reservation = await _context.Reservations
             .Include(r => r.Seance)
+            .Include(r => r.Sieges)
             .FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId);
 
         if (reservation is null)
@@ -93,15 +116,18 @@ public class ReservationsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        if (reservation.Seance.DateHeureDebut <= now.AddHours(2))
+        if (reservation.Seance.DateHeureDebut <= now)
         {
-            TempData["ReservationError"] = "L'annulation est impossible à moins de 2 heures de la séance.";
+            TempData["ReservationError"] = "Impossible d'annuler une séance déjà commencée ou passée.";
             return RedirectToAction(nameof(Index));
         }
 
         reservation.Statut = StatutReservation.Annulee;
+        _context.ReservationSieges.RemoveRange(reservation.Sieges);
         await _context.SaveChangesAsync();
         await tx.CommitAsync();
+
+        await _audit.LogAsync("AnnulationReservation", $"Réservation #{reservation.Id} annulée", userId);
 
         TempData["ReservationSuccess"] = $"Réservation #{reservation.Id} annulée ; les sièges sont de nouveau disponibles.";
         return RedirectToAction(nameof(Index));

@@ -1,0 +1,216 @@
+@model CineManager.Models.ViewModels.ProfileVm
+@using CineManager.Models.Entities
+@{
+    ViewData["Title"] = "Mon profil & Fidélité";
+    var carte = Model.CarteFidelite;
+    var tierClass = carte?.Niveau switch
+    {
+        NiveauFidelite.Or => "cine-loyalty-gold",
+        NiveauFidelite.Argent => "cine-loyalty-silver",
+        _ => "cine-loyalty-bronze"
+    };
+}
+
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Mon espace client</h1>
+        <p class="cine-page-subtitle">Profil, carte de fidélité, films favoris et bons cadeaux.</p>
+    </div>
+    <a asp-controller="Reservations" asp-action="Index" class="btn btn-outline-primary btn-sm">Mes réservations</a>
+</div>
+
+@if (TempData["ProfileSuccess"] is string ok)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @ok
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+    </div>
+}
+@if (TempData["ProfileError"] is string err)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @err
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <!-- Colonne gauche : Carte de fidélité + Bons cadeaux -->
+    <div class="col-lg-5">
+        <div class="cine-card mb-4">
+            <h2 class="h5 mb-3">Carte de fidélité</h2>
+
+            @if (carte is null)
+            {
+                <p class="text-muted small mb-3">
+                    Activez gratuitement votre carte pour cumuler <strong>1 point par 10 MAD</strong>, annuler vos réservations et accéder aux avant-premières.
+                </p>
+                <form asp-action="ActiverFidelite" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary w-100">Activer ma carte (+10 pts offerts)</button>
+                </form>
+            }
+            else
+            {
+                <div class="cine-loyalty-card @tierClass mb-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="small text-uppercase fw-semibold opacity-75">Niveau</div>
+                            <div class="fs-4 fw-bold">@carte.Niveau</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small opacity-75">Solde</div>
+                            <div class="fs-3 fw-bold cine-tabular">@carte.Points <span class="fs-6 fw-normal">pts</span></div>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top border-white border-opacity-25 small opacity-75">
+                        50 points = 1 place offerte · Dernier gain : @carte.DateDernierGain.ToString("dd/MM/yyyy")
+                    </div>
+                </div>
+
+                @if (carte.Points >= 50)
+                {
+                    <form asp-action="EchangerPoints" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary w-100">Échanger 50 points contre 1 place (70 MAD)</button>
+                    </form>
+                }
+                else
+                {
+                    var pct = Math.Min(100, carte.Points * 2);
+                    <div class="small text-muted mb-1 cine-tabular">Plus que <strong>@(50 - carte.Points)</strong> pts avant une place offerte</div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar" role="progressbar" style="width: @pct%; background-color: var(--cine-primary);"></div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Bons cadeaux (BF30) -->
+        <div class="cine-card">
+            <h2 class="h5 mb-3">Bons cadeaux</h2>
+            <p class="small text-muted mb-3">Achetez un bon cadeau (simulation) valable 12 mois lors du paiement.</p>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                @foreach (var amount in new[] { 50m, 100m, 200m })
+                {
+                    <form asp-action="AcheterBonCadeau" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="montant" value="@amount" />
+                        <button type="submit" class="btn btn-outline-primary btn-sm">+ @amount.ToString("0") MAD</button>
+                    </form>
+                }
+            </div>
+
+            @if (Model.BonsCadeaux.Count == 0)
+            {
+                <p class="small text-muted mb-0">Aucun bon cadeau pour le moment.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var bon in Model.BonsCadeaux)
+                    {
+                        <div class="d-flex justify-content-between align-items-center p-2 border rounded bg-light">
+                            <div>
+                                <span class="cine-ticket-ref">@bon.Code</span>
+                                <span class="small text-muted ms-2 cine-price">@bon.Montant.ToString("0.00") MAD</span>
+                            </div>
+                            <span class="badge @(bon.EstUtilise ? "bg-secondary" : "bg-success")">
+                                @(bon.EstUtilise ? "Utilisé" : "Actif")
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Colonne droite : Informations & Favoris -->
+    <div class="col-lg-7">
+        <div class="cine-card mb-4">
+            <h2 class="h5 mb-3">Informations personnelles</h2>
+            <form asp-action="UpdateProfile" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="NomComplet" class="form-label"></label>
+                        <input asp-for="NomComplet" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" readonly />
+                    </div>
+                    <div class="col-12">
+                        <hr class="my-1" />
+                        <p class="small text-muted mb-2">Changer de mot de passe (optionnel)</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CurrentPassword" class="form-label"></label>
+                        <input asp-for="CurrentPassword" class="form-control" type="password" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="NewPassword" class="form-label"></label>
+                        <input asp-for="NewPassword" class="form-control" type="password" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ConfirmNewPassword" class="form-label"></label>
+                        <input asp-for="ConfirmNewPassword" class="form-control" type="password" />
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Favoris & Alertes nouvelles séances (BF29) -->
+        <div class="cine-card">
+            <h2 class="h5 mb-3">Mes films favoris &amp; alertes séances</h2>
+            @if (Model.Favoris.Count == 0)
+            {
+                <p class="small text-muted mb-0">
+                    Vous n'avez aucun film en favori. Ajoutez-en depuis la fiche d'un film pour être alerté de ses prochaines séances.
+                </p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var fav in Model.Favoris)
+                    {
+                        <div class="d-flex justify-content-between align-items-center gap-3 p-2 border rounded">
+                            <div class="d-flex align-items-center gap-3">
+                                @if (!string.IsNullOrWhiteSpace(fav.AfficheUrl))
+                                {
+                                    <img src="@fav.AfficheUrl" alt="@fav.Titre" class="rounded" style="width: 42px; height: 60px; object-fit: cover;" />
+                                }
+                                <div>
+                                    <a asp-controller="Films" asp-action="Details" asp-route-id="@fav.FilmId" class="fw-semibold text-decoration-none text-dark">
+                                        @fav.Titre
+                                    </a>
+                                    <div class="small text-muted">@fav.Genre</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (fav.NbSeancesAVenir > 0)
+                                {
+                                    <span class="badge bg-success cine-tabular">@fav.NbSeancesAVenir séance@(fav.NbSeancesAVenir > 1 ? "s" : "")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Aucune séance</span>
+                                }
+                                <form asp-action="ToggleFavori" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="filmId" value="@fav.FilmId" />
+                                    <input type="hidden" name="returnUrl" value="/Client/Profile" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Retirer</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

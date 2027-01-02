@@ -1,0 +1,37 @@
+@model CineManager.Models.Entities.Seance
+@{
+    ViewData["Title"] = "Modifier l'événement";
+}
+
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Modifier l'événement</h1>
+        <p class="cine-page-subtitle">Mettez à jour la date, la salle ou le film de la séance événement.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Retour</a>
+</div>
+
+<div class="cine-card" style="max-width: 560px;">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+        <div class="mb-3">
+            <label asp-for="FilmId" class="form-label">Film</label>
+            <select asp-for="FilmId" asp-items="ViewBag.Films" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+            <label asp-for="SalleId" class="form-label">Salle</label>
+            <select asp-for="SalleId" asp-items="ViewBag.Salles" class="form-select"></select>
+        </div>
+        <div class="mb-4">
+            <label asp-for="DateHeureDebut" class="form-label">Date et heure</label>
+            <input asp-for="DateHeureDebut" type="datetime-local" class="form-control cine-tabular"
+                   value="@Model.DateHeureDebut.ToString("yyyy-MM-ddTHH:mm")" />
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>

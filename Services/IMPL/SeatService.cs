@@ -1,4 +1,4 @@
-﻿using CineManager.Data;
+using CineManager.Data;
 using CineManager.dtos;
 using CineManager.Models.Entities;
 using CineManager.Models.Enums;
@@ -66,8 +66,7 @@ public class SeatService : ISeatService
 
         var siegesDto = siegesSalle.Select(s =>
         {
-            // Adapte `estVip` selon la propriété réelle de ton entité Siege (ex. Type ou EstVip)
-            var estVip = false;
+            var estVip = s.EstVIP;
 
             EtatSiege etat = occupesSet.Contains(s.Id)
                 ? EtatSiege.Occupe
@@ -77,7 +76,7 @@ public class SeatService : ISeatService
                         ? EtatSiege.Vip
                         : EtatSiege.Libre;
 
-            var prix = estVip ? prixBase * 1.25m : prixBase;
+            var prix = prixBase;
 
             return new SiegeDto
             {
@@ -93,9 +92,13 @@ public class SeatService : ISeatService
         return new SeatMapDto
         {
             SeanceId = seance.Id,
+            FilmId = seance.FilmId,
             FilmTitre = seance.Film?.Titre ?? string.Empty,
+            FilmAfficheUrl = seance.Film?.AfficheUrl,
             SalleNom = seance.Salle?.Nom ?? string.Empty,
+            TypeSalle = seance.Salle?.Type.ToString() ?? string.Empty,
             DateDebut = seance.DateHeureDebut,
+            DateFin = seance.DateHeureFin,
             MaxSiegesParReservation = 8,
             Sieges = siegesDto
         };

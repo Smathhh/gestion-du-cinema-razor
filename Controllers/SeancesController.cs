@@ -1,4 +1,4 @@
-﻿using CineManager.Data;
+using CineManager.Data;
 using CineManager.Models.ViewModels;
 using CineManager.Services;
 using CineManager.Services.Interface;
@@ -72,6 +72,15 @@ public class SeancesController : Controller
 
         await ChargerListesAsync();
         return View(vm);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Annuler(int id)
+    {
+        var (ok, erreur) = await _service.AnnulerAsync(id);
+        if (ok) await _audit.LogAsync("AnnulationSeance", $"Séance #{id}");
+        else TempData["Erreur"] = erreur;
+        return RedirectToAction(nameof(Index));
     }
 
     private async Task ChargerListesAsync()

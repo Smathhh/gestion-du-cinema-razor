@@ -1,4 +1,4 @@
-﻿using CineManager.Data;
+using CineManager.Data;
 using CineManager.Models.DTOs;
 using CineManager.Models.Entities;
 using CineManager.Services.Interface;
@@ -26,11 +26,11 @@ public class AffluencePredictionService : IAffluencePredictionService
             .Where(s => s.Film.Genre == genre
                      && s.DateHeureDebut.DayOfWeek == jour
                      && (s.DateHeureDebut.Hour / 6) == tranche
-                     && s.Salle.Capacite > 0)
+                     && s.Salle.NombreRangees > 0 && s.Salle.SiegesParRangee > 0)
             .Select(s => new
             {
                 s.Id,
-                Capacite = s.Salle.Capacite
+                Capacite = s.Salle.NombreRangees * s.Salle.SiegesParRangee
             })
             .ToListAsync();
 
@@ -39,16 +39,11 @@ public class AffluencePredictionService : IAffluencePredictionService
 
         var seanceIds = seances.Select(s => s.Id).ToList();
 
-        var venduesParSeance = await _db.Reservations
+        var venduesParSeance = await _db.ReservationSieges
             .AsNoTracking()
-            .Where(r => seanceIds.Contains(r.SeanceId)
-                     && r.Statut == StatutReservation.Payee)
-            .GroupBy(r => r.SeanceId)
-            .Select(g => new
-            {
-                SeanceId = g.Key,
-                Vendues = g.Count() // ou g.Sum(r => r.Tickets.Count) selon ton modèle
-            })
+            .Where(rs => seanceIds.Contains(rs.SeanceId))
+            .GroupBy(rs => rs.SeanceId)
+            .Select(g => new { SeanceId = g.Key, Vendues = g.Count() })
             .ToDictionaryAsync(x => x.SeanceId, x => x.Vendues);
 
         var tauxMoyen = seances.Average(s =>
@@ -63,14 +58,29 @@ public class AffluencePredictionService : IAffluencePredictionService
     public async Task<PredictionAffluence> PredireAsync(int filmId, int salleId, DateTime debut)
     {
         var film = await _db.Films.AsNoTracking().FirstOrDefaultAsync(f => f.Id == filmId);
+        var salle = await _db.Salles.AsNoTracking().FirstOrDefaultAsync(s => s.Id == salleId);
         if (film is null)
-            return new PredictionAffluence(NiveauAffluence.Faible, 0, 0, "donnees insuffisantes");
+            return new PredictionAffluence(NiveauAffluence.Faible, 0, 0, "Film introuvable");
 
         var tranche = debut.Hour / 6;
         var hist = await ChargerHistoriqueAsync(film.Genre ?? string.Empty, debut.DayOfWeek, tranche);
-        if (!hist.DonneesSuffisantes)
-            return new PredictionAffluence(NiveauAffluence.Faible, 0, hist.Echantillons, "donnees insuffisantes");
+        if (hist.DonneesSuffisantes)
+            return new PredictionAffluence(Classer(hist.TauxMoyen), hist.TauxMoyen, hist.Echantillons, "Basé sur l'historique réel");
 
-        return new PredictionAffluence(Classer(hist.TauxMoyen), hist.TauxMoyen, hist.Echantillons);
+        // Heuristique IA de secours lorsque l'historique est insuffisant (< 3 séances)
+        double score = 38.0;
+        if (debut.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday or DayOfWeek.Sunday) score += 24.0;
+        if (debut.Hour is >= 18 and <= 22) score += 18.0;
+        else if (debut.Hour is >= 14 and < 18) score += 8.0;
+
+        if (salle?.Type == TypeSalle.VIP) score += 8.0;
+        else if (salle?.Type == TypeSalle.Salle3D) score += 5.0;
+
+        var genreLower = (film.Genre ?? "").ToLowerInvariant();
+        if (genreLower.Contains("action") || genreLower.Contains("science") || genreLower.Contains("animation"))
+            score += 10.0;
+
+        score = Math.Clamp(Math.Round(score, 1), 15.0, 92.0);
+        return new PredictionAffluence(Classer(score), score, hist.Echantillons, "Estimation heuristique IA");
     }
 }

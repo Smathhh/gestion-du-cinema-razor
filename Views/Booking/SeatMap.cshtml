@@ -1,221 +1,261 @@
-﻿@model CineManager.dtos.SeatMapDto
+@model CineManager.dtos.SeatMapDto
 @using CineManager.Models.Enums
 @using System.Globalization
 
 @{
     ViewData["Title"] = $"Choix des sièges — {Model.FilmTitre}";
+    ViewData["FullBleed"] = true;
     var fr = new CultureInfo("fr-FR");
     var rangees = Model.Sieges
         .GroupBy(s => s.Rangee)
         .OrderBy(g => g.Key)
         .ToList();
+    var nbLibres = Model.Sieges.Count(s => s.Etat == EtatSiege.Libre || s.Etat == EtatSiege.Vip);
+    var posterBg = string.IsNullOrWhiteSpace(Model.FilmAfficheUrl) ? "" : $"background-image: url('{Model.FilmAfficheUrl}');";
 }
 
-<style>
-    .seat-screen {
-        height: 10px;
-        background: linear-gradient(180deg, #adb5bd, #e9ecef);
-        border-radius: 50% / 100% 100% 0 0;
-        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
-    }
+<section class="booking-split" aria-label="Sélection des places">
+    <!-- Panneau gauche sombre : film, séance & récapitulatif -->
+    <aside class="booking-sidebar">
+        <div class="booking-sidebar-hero">
+            <div class="booking-sidebar-backdrop" style="@posterBg"></div>
+            <div class="booking-sidebar-overlay"></div>
+            <div class="booking-sidebar-hero-content">
+                <a asp-controller="Home" asp-action="Index" class="booking-home-pill" aria-label="Retour à l'accueil">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10.5L12 3l9 7.5" />
+                        <path d="M5 10v10h14V10" />
+                    </svg>
+                </a>
 
-    .seat-btn {
-        width: 40px;
-        height: 36px;
-        padding: 0;
-        font-size: 0.78rem;
-        font-weight: 600;
-        border-radius: 6px 6px 3px 3px;
-        border: 1px solid transparent;
-        transition: transform 0.12s ease, background-color 0.12s ease;
-    }
+                <div class="booking-sidebar-brand">
+                    <img src="~/images/cinemanager-logo.svg" alt="CineManager" />
+                </div>
 
-        .seat-btn:not(:disabled):hover {
-            transform: translateY(-2px);
+                <h1 class="booking-film-title">@Model.FilmTitre</h1>
+                <p class="booking-film-venue">CineManager · @Model.SalleNom</p>
+
+                <a asp-controller="Films" asp-action="Index" class="booking-change-film">
+                    Changer de film
+                </a>
+            </div>
+        </div>
+
+        <div class="booking-meta-list">
+            <div class="booking-meta-row">
+                <div>
+                    <div class="booking-meta-label">Salle</div>
+                    <div class="booking-meta-value">
+                        @Model.SalleNom
+                        @if (!string.IsNullOrWhiteSpace(Model.TypeSalle))
+                        {
+                            <span class="booking-meta-chip">@Model.TypeSalle</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="booking-meta-row">
+                <div>
+                    <div class="booking-meta-label">Date</div>
+                    <div class="booking-meta-value text-capitalize">@Model.DateDebut.ToString("dddd dd MMMM yyyy", fr)</div>
+                </div>
+            </div>
+
+            <a asp-controller="Films" asp-action="Details" asp-route-id="@Model.FilmId" class="booking-meta-row booking-meta-link">
+                <div>
+                    <div class="booking-meta-label">Séance</div>
+                    <div class="booking-meta-value cine-tabular">
+                        @Model.DateDebut.ToString("HH:mm")
+                        @if (Model.DateFin > Model.DateDebut)
+                        {
+                            <span class="booking-meta-sub">Fin prévue à @Model.DateFin.ToString("HH:mm")</span>
+                        }
+                    </div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                </svg>
+            </a>
+        </div>
+
+        <!-- Résumé & validation -->
+        <div class="booking-checkout-dock">
+            <form asp-controller="Booking" asp-action="Checkout" method="post" id="seat-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="seanceId" value="@Model.SeanceId" />
+                <div id="hidden-seat-inputs"></div>
+
+                <div class="booking-dock-head">
+                    <span>Votre sélection</span>
+                    <span class="booking-dock-max">Max @Model.MaxSiegesParReservation places</span>
+                </div>
+
+                <div id="selected-seats-list" class="booking-selected-list">
+                    Aucun siège sélectionné.
+                </div>
+
+                <div id="seat-warning" class="alert alert-warning py-2 px-3 small d-none mt-2 mb-0"></div>
+
+                <div class="booking-total-row cine-tabular">
+                    <span>Total</span>
+                    <strong id="selected-total">0,00 MAD</strong>
+                </div>
+
+                <button type="submit" id="checkout-btn" class="btn btn-primary w-100 booking-submit-btn" disabled>
+                    Valider mes places
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Panneau droit clair : plan de salle interactif -->
+    <div class="booking-stage">
+        <div class="booking-stage-topbar">
+            <div class="booking-room-tag">
+                <strong>@Model.SalleNom</strong>
+                @if (!string.IsNullOrWhiteSpace(Model.TypeSalle))
+                {
+                    <span class="booking-room-type">@Model.TypeSalle</span>
+                }
+            </div>
+            <a asp-controller="Films" asp-action="Details" asp-route-id="@Model.FilmId" class="booking-back-link">
+                ← Horaires du film
+            </a>
+        </div>
+
+        <header class="booking-stage-header">
+            <h2 class="booking-stage-title">Sélectionnez vos places</h2>
+            <p class="booking-stage-count cine-tabular">@nbLibres place@(nbLibres > 1 ? "s" : "") libre@(nbLibres > 1 ? "s" : "")</p>
+        </header>
+
+        @if (TempData["BookingError"] is string errorMsg)
+        {
+            <div class="alert alert-danger alert-dismissible fade show booking-alert" role="alert">
+                @errorMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
         }
 
-    .seat-libre {
-        background-color: #ffffff;
-        border-color: #198754;
-        color: #198754;
-    }
+        @if (TempData["BookingSummary"] is string summaryMsg)
+        {
+            <div class="alert alert-success alert-dismissible fade show booking-alert" role="alert">
+                @summaryMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        }
 
-    .seat-vip {
-        background-color: #fff3cd;
-        border-color: #d39e00;
-        color: #856404;
-    }
+        <div class="booking-auditorium-box">
+            @if (rangees.Count == 0)
+            {
+                <div class="alert alert-info mb-0 text-center">
+                    Aucun siège configuré pour cette salle.
+                </div>
+            }
+            else
+            {
+                <div class="booking-rows-scroll">
+                    <div class="booking-rows">
+                        @foreach (var rangee in rangees)
+                        {
+                            var sieges = rangee.OrderBy(s => s.Numero).ToList();
+                            var half = sieges.Count >= 8 ? sieges.Count / 2 : -1;
 
-    .seat-selected {
-        background-color: #0d6efd !important;
-        border-color: #0a58ca !important;
-        color: #ffffff !important;
-    }
-
-    .seat-occupe {
-        background-color: #6c757d;
-        border-color: #5c636a;
-        color: #f8f9fa;
-        cursor: not-allowed;
-        opacity: 0.75;
-    }
-
-    .seat-verrouille {
-        background-color: #fd7e14;
-        border-color: #dc6502;
-        color: #ffffff;
-        cursor: not-allowed;
-        opacity: 0.85;
-    }
-
-    .legend-dot {
-        display: inline-block;
-        width: 16px;
-        height: 16px;
-        border-radius: 4px;
-        vertical-align: middle;
-        margin-right: 4px;
-    }
-</style>
-
-<div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            <h1 class="h4 mb-1">@Model.FilmTitre</h1>
-            <p class="text-muted mb-0">
-                Salle : <strong>@Model.SalleNom</strong>
-                • @Model.DateDebut.ToString("dddd dd MMMM yyyy 'à' HH:mm", fr)
-            </p>
-        </div>
-        <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">
-            ← Retour au catalogue
-        </a>
-    </div>
-
-    @if (TempData["BookingError"] is string errorMsg)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            @errorMsg
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-        </div>
-    }
-
-    @if (TempData["BookingSummary"] is string summaryMsg)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @summaryMsg
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-        </div>
-    }
-
-    <!-- Légende -->
-    <div class="d-flex flex-wrap gap-3 small mb-4">
-        <span><span class="legend-dot border border-success bg-white"></span> Libre</span>
-        <span><span class="legend-dot border border-warning bg-warning-subtle"></span> VIP</span>
-        <span><span class="legend-dot bg-primary"></span> Sélectionné</span>
-        <span><span class="legend-dot bg-secondary"></span> Occupé</span>
-        <span><span class="legend-dot" style="background-color:#fd7e14;"></span> Verrouillé</span>
-    </div>
-
-    <div class="row g-4">
-        <!-- Plan de salle -->
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <div class="text-center mb-4">
-                        <div class="seat-screen mx-auto w-75 mb-1"></div>
-                        <small class="text-muted text-uppercase fw-semibold">Écran</small>
-                    </div>
-
-                    @if (rangees.Count == 0)
-                    {
-                        <div class="alert alert-info mb-0">
-                            Aucun siège configuré pour cette salle.
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="d-flex flex-column gap-2 align-items-center overflow-auto pb-2">
-                            @foreach (var rangee in rangees)
-                            {
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="fw-bold text-muted text-end" style="width: 24px;">
-                                        @rangee.Key
-                                    </span>
-
-                                    <div class="d-flex gap-1 flex-nowrap">
-                                        @foreach (var siege in rangee.OrderBy(s => s.Numero))
+                            <div class="booking-row">
+                                <span class="booking-row-label cine-mono">@rangee.Key</span>
+                                <div class="booking-row-seats">
+                                    @for (int i = 0; i < sieges.Count; i++)
+                                    {
+                                        var siege = sieges[i];
+                                        var estDesactive = siege.Etat == EtatSiege.Occupe || siege.Etat == EtatSiege.Verrouille;
+                                        var cssEtat = siege.Etat switch
                                         {
-                                            var estDesactive = siege.Etat == EtatSiege.Occupe || siege.Etat == EtatSiege.Verrouille;
-                                            var cssEtat = siege.Etat switch
-                                            {
-                                                EtatSiege.Occupe => "seat-occupe",
-                                                EtatSiege.Verrouille => "seat-verrouille",
-                                                EtatSiege.Vip => "seat-vip",
-                                                _ => "seat-libre"
-                                            };
+                                            EtatSiege.Occupe => "seat-occupe",
+                                            EtatSiege.Verrouille => "seat-verrouille",
+                                            EtatSiege.Vip => "seat-vip",
+                                            _ => "seat-libre"
+                                        };
 
-                                            <button type="button"
-                                                    class="seat-btn @cssEtat"
-                                                    data-seat-id="@siege.Id"
-                                                    data-seat-label="@($"{siege.Rangee}{siege.Numero}")"
-                                                    data-seat-price="@siege.Prix.ToString(CultureInfo.InvariantCulture)"
-                                                    title="@($"{siege.Rangee}{siege.Numero} — {siege.Prix:0.00} MAD ({siege.Etat})")"
-                                                    disabled="@(estDesactive ? "disabled" : null)">
-                                                @siege.Numero
-                                            </button>
+                                        if (half > 0 && i == half)
+                                        {
+                                            <span class="booking-aisle" aria-hidden="true"></span>
                                         }
-                                    </div>
+
+                                        <button type="button"
+                                                class="cine-seat seat-btn @cssEtat"
+                                                data-seat-id="@siege.Id"
+                                                data-seat-label="@($"{siege.Rangee}{siege.Numero}")"
+                                                data-seat-price="@siege.Prix.ToString(CultureInfo.InvariantCulture)"
+                                                title="@($"{siege.Rangee}{siege.Numero} — {siege.Prix:0.00} MAD ({siege.Etat})")"
+                                                aria-label="@($"Siège {siege.Rangee}{siege.Numero}, {siege.Etat}, {siege.Prix:0.00} MAD")"
+                                                disabled="@(estDesactive ? "disabled" : null)">
+                                            <svg class="cine-seat-icon" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                                                <path class="seat-back" d="M6 12C6 7.5 9.2 4 16 4C22.8 4 26 7.5 26 12V20H6V12Z" stroke-width="1.8" />
+                                                <rect class="seat-arm" x="2.5" y="13" width="4.5" height="10" rx="2" stroke-width="1.5" />
+                                                <rect class="seat-arm" x="25" y="13" width="4.5" height="10" rx="2" stroke-width="1.5" />
+                                                <rect class="seat-base" x="6" y="19" width="20" height="6.5" rx="2.5" stroke-width="1.6" />
+                                                <path class="seat-check" d="M11.5 13L14.8 16.2L20.8 10" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                            <span class="cine-seat-num">@siege.Numero</span>
+                                        </button>
+                                    }
                                 </div>
-                            }
-                        </div>
-                    }
+                                <span class="booking-row-label cine-mono">@rangee.Key</span>
+                            </div>
+                        }
+                    </div>
                 </div>
-            </div>
+
+                <!-- Écran courbe lumineux en bas -->
+                <div class="booking-screen-wrap">
+                    <svg class="booking-screen-arc" viewBox="0 0 560 36" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="screenArcGrad" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.15" />
+                                <stop offset="50%" stop-color="#06B6D4" stop-opacity="0.95" />
+                                <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.15" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M 20 8 Q 280 34 540 8" stroke="url(#screenArcGrad)" stroke-width="4" stroke-linecap="round" />
+                    </svg>
+                    <span class="booking-screen-label">Écran</span>
+                </div>
+            }
         </div>
 
-        <!-- Panier / Résumé -->
-        <div class="col-lg-4">
-            <div class="card shadow-sm sticky-top" style="top: 1rem;">
-                <div class="card-header bg-light fw-semibold">
-                    Votre sélection
-                </div>
-                <div class="card-body">
-                    <form asp-controller="Booking" asp-action="Checkout" method="post" id="seat-form">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="seanceId" value="@Model.SeanceId" />
-                        <div id="hidden-seat-inputs"></div>
-
-                        <p class="small text-muted mb-2">
-                            Maximum <strong>@Model.MaxSiegesParReservation</strong> sièges par réservation.
-                        </p>
-
-                        <div id="selected-seats-list" class="mb-3 small text-muted">
-                            Aucun siège sélectionné.
-                        </div>
-
-                        <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
-                            <span class="fw-semibold">Total</span>
-                            <span class="fs-5 fw-bold" id="selected-total">0,00 MAD</span>
-                        </div>
-
-                        <div id="seat-warning" class="alert alert-warning py-2 px-3 small d-none"></div>
-
-                        <button type="submit" id="checkout-btn" class="btn btn-primary w-100" disabled>
-                            Valider la sélection
-                        </button>
-                    </form>
-                </div>
-            </div>
+        <!-- Légende -->
+        <div class="booking-legend">
+            <span class="booking-legend-item">
+                <span class="booking-legend-swatch swatch-selected">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+                Mes places
+            </span>
+            <span class="booking-legend-item">
+                <span class="booking-legend-swatch swatch-libre"></span>
+                Places libres
+            </span>
+            <span class="booking-legend-item">
+                <span class="booking-legend-swatch swatch-vip"></span>
+                Places VIP
+            </span>
+            <span class="booking-legend-item">
+                <span class="booking-legend-swatch swatch-occupe"></span>
+                Places occupées
+            </span>
+            <span class="booking-legend-item">
+                <span class="booking-legend-swatch swatch-verrouille"></span>
+                Verrouillées
+            </span>
         </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
     <script>
         (function () {
             const maxSeats = @Model.MaxSiegesParReservation;
-            const selected = new Map(); // id -> { label, price }
+            const selected = new Map();
 
             const seatButtons = document.querySelectorAll('.seat-btn:not(:disabled)');
             const listEl = document.getElementById('selected-seats-list');
@@ -244,7 +284,7 @@
                 let total = 0;
 
                 selected.forEach((info, id) => {
-                    labels.push(`<span class="badge bg-primary me-1 mb-1">${info.label}</span>`);
+                    labels.push(`<span class="badge booking-seat-pill me-1 mb-1">${info.label}</span>`);
                     total += info.price;
 
                     const input = document.createElement('input');
@@ -268,6 +308,7 @@
                     if (selected.has(id)) {
                         selected.delete(id);
                         btn.classList.remove('seat-selected');
+                        btn.setAttribute('aria-pressed', 'false');
                     } else {
                         if (selected.size >= maxSeats) {
                             showWarning(`Vous ne pouvez pas sélectionner plus de ${maxSeats} sièges.`);
@@ -275,6 +316,7 @@
                         }
                         selected.set(id, { label, price });
                         btn.classList.add('seat-selected');
+                        btn.setAttribute('aria-pressed', 'true');
                     }
 
                     renderSummary();

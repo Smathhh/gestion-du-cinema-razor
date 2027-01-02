@@ -1,104 +1,141 @@
-﻿@model CineManager.Models.ViewModels.CheckoutVm
+@model CineManager.Models.ViewModels.CheckoutVm
 @using System.Globalization
 
 @{
     ViewData["Title"] = $"Finaliser la réservation — {Model.SeatMap.FilmTitre}";
     var fr = new CultureInfo("fr-FR");
+    var expiresIso = (Model.LockExpiresAtUtc ?? DateTime.UtcNow.AddMinutes(Model.LockMinutesRemaining)).ToString("o");
 }
 
-<div class="container py-4">
-    <div class="row g-4 justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
-                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-                        <div>
-                            <h1 class="h4 mb-1">Récapitulatif de réservation</h1>
-                            <p class="text-muted mb-0">
-                                <strong>@Model.SeatMap.FilmTitre</strong> — Salle @Model.SeatMap.SalleNom
-                            </p>
-                        </div>
-                        <span class="badge bg-warning text-dark">
-                            Sièges verrouillés (~@Model.LockMinutesRemaining min)
-                        </span>
-                    </div>
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-8">
+        <div class="cine-page-header">
+            <div>
+                <h1 class="cine-page-title">Récapitulatif &amp; Paiement simulé</h1>
+                <p class="cine-page-subtitle">
+                    <strong class="text-dark">@Model.SeatMap.FilmTitre</strong> · Salle @Model.SeatMap.SalleNom · @Model.SeatMap.DateDebut.ToString("dddd dd MMMM yyyy 'à' HH:mm", fr)
+                </p>
+            </div>
+            <span class="badge bg-warning cine-mono" id="lockTimerBadge" data-expires="@expiresIso" style="font-size: 0.9rem; padding: 0.5em 0.8em;">
+                Temps restant : <span id="lockTimerDisplay">@Model.LockMinutesRemaining:00</span>
+            </span>
+        </div>
 
-                    <p class="small text-muted mb-3">
-                        Séance : @Model.SeatMap.DateDebut.ToString("dddd dd MMMM yyyy 'à' HH:mm", fr)
-                    </p>
-
-                    <div class="table-responsive mb-3">
-                        <table class="table table-sm align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Siège</th>
-                                    <th>Type</th>
-                                    <th class="text-end">Prix</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var siege in Model.SiegesSelectionnes)
-                                {
-                                    <tr>
-                                        <td class="fw-semibold">@siege.Rangee@siege.Numero</td>
-                                        <td>@(siege.EstVip ? "VIP" : "Standard")</td>
-                                        <td class="text-end">@siege.Prix.ToString("0.00") MAD</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <form asp-controller="Booking" asp-action="Confirm" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="SeanceId" value="@Model.SeatMap.SeanceId" />
+        <div class="card overflow-hidden mb-4">
+            <div class="cine-table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Siège</th>
+                            <th>Type</th>
+                            <th class="text-end">Prix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
                         @foreach (var siege in Model.SiegesSelectionnes)
                         {
-                            <input type="hidden" name="SiegeIds" value="@siege.Id" />
+                            <tr>
+                                <td class="fw-semibold cine-mono">@siege.Rangee@siege.Numero</td>
+                                <td>
+                                    <span class="badge @(siege.EstVip ? "bg-warning" : "bg-secondary")">
+                                        @(siege.EstVip ? "VIP" : "Standard")
+                                    </span>
+                                </td>
+                                <td class="text-end cine-price">@siege.Prix.ToString("0.00") MAD</td>
+                            </tr>
                         }
-
-                        <div class="mb-3" style="max-width: 320px;">
-                            <label for="CodePromo" class="form-label">Code promo (optionnel)</label>
-                            <input type="text"
-                                   id="CodePromo"
-                                   name="CodePromo"
-                                   value="@Model.CodePromo"
-                                   class="form-control"
-                                   placeholder="Ex. EMSI10" />
-                        </div>
-
-                        <div class="border-top pt-3 mb-4">
-                            <div class="d-flex justify-content-between small mb-1">
-                                <span>Sous-total</span>
-                                <span>@Model.SousTotal.ToString("0.00") MAD</span>
-                            </div>
-                            @if (Model.Remise > 0)
-                            {
-                                <div class="d-flex justify-content-between small text-success mb-1">
-                                    <span>Remise</span>
-                                    <span>-@Model.Remise.ToString("0.00") MAD</span>
-                                </div>
-                            }
-                            <div class="d-flex justify-content-between fw-bold fs-5">
-                                <span>Total à payer</span>
-                                <span>@Model.TotalAPayer.ToString("0.00") MAD</span>
-                            </div>
-                        </div>
-
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-success">
-                                Confirmer et générer le billet
-                            </button>
-                            <a asp-controller="Booking"
-                               asp-action="SeatMap"
-                               asp-route-seanceId="@Model.SeatMap.SeanceId"
-                               class="btn btn-outline-secondary">
-                                ← Modifier les sièges
-                            </a>
-                        </div>
-                    </form>
-                </div>
+                    </tbody>
+                </table>
             </div>
+        </div>
+
+        <div class="cine-card">
+            <form asp-controller="Booking" asp-action="Confirm" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="SeanceId" value="@Model.SeatMap.SeanceId" />
+                @foreach (var siege in Model.SiegesSelectionnes)
+                {
+                    <input type="hidden" name="SiegeIds" value="@siege.Id" />
+                }
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="CodePromo" class="form-label">Code promo (optionnel)</label>
+                        <input type="text"
+                               id="CodePromo"
+                               name="CodePromo"
+                               value="@Model.CodePromo"
+                               class="form-control cine-mono"
+                               placeholder="Ex. EMSI10 ou CINE20" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="CodeBonCadeau" class="form-label">Bon cadeau / Place fidélité (optionnel)</label>
+                        <input type="text"
+                               id="CodeBonCadeau"
+                               name="CodeBonCadeau"
+                               value="@Model.CodeBonCadeau"
+                               class="form-control cine-mono"
+                               placeholder="Ex. GC-XXXXXX ou FID-XXXXXX" />
+                    </div>
+                </div>
+
+                <div class="border-top pt-3 mb-4">
+                    <div class="d-flex justify-content-between small text-muted mb-1 cine-tabular">
+                        <span>Sous-total</span>
+                        <span>@Model.SousTotal.ToString("0.00") MAD</span>
+                    </div>
+                    @if (Model.RemiseHappyHour > 0)
+                    {
+                        <div class="d-flex justify-content-between small text-success mb-1 cine-tabular">
+                            <span>@Model.LabelHappyHour</span>
+                            <span>-@Model.RemiseHappyHour.ToString("0.00") MAD</span>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between fw-bold fs-5 cine-tabular pt-2">
+                        <span>Total estimé</span>
+                        <span>@Model.TotalAPayer.ToString("0.00") MAD</span>
+                    </div>
+                    <p class="small text-muted mt-1 mb-0">Les codes promo et bons cadeaux sont appliqués et vérifiés au moment de la validation.</p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        Confirmer le paiement et générer le billet
+                    </button>
+                    <a asp-controller="Booking"
+                       asp-action="SeatMap"
+                       asp-route-seanceId="@Model.SeatMap.SeanceId"
+                       class="btn btn-outline-secondary">
+                        ← Modifier les sièges
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const badge = document.getElementById('lockTimerBadge');
+            const display = document.getElementById('lockTimerDisplay');
+            if (!badge || !display) return;
+
+            const expiresAt = new Date(badge.dataset.expires).getTime();
+            const redirectUrl = '@Url.Action("SeatMap", "Booking", new { seanceId = Model.SeatMap.SeanceId })';
+
+            function tick() {
+                const diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+                const mins = Math.floor(diff / 60);
+                const secs = diff % 60;
+                display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                if (diff <= 0) {
+                    window.location.href = redirectUrl;
+                }
+            }
+
+            tick();
+            setInterval(tick, 1000);
+        })();
+    </script>
+}

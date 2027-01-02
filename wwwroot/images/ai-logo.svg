@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Logo CinéBot IA">
+  <defs>
+    <linearGradient id="aiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="55%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="aiCore" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#CFFAFE" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#aiGrad)" />
+  <!-- Cadre pellicule subtil -->
+  <rect x="11" y="13" width="42" height="38" rx="9" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="1.8" />
+  <rect x="14.5" y="18" width="3" height="4" rx="1" fill="rgba(255,255,255,0.55)" />
+  <rect x="14.5" y="30" width="3" height="4" rx="1" fill="rgba(255,255,255,0.55)" />
+  <rect x="14.5" y="42" width="3" height="4" rx="1" fill="rgba(255,255,255,0.55)" />
+  <rect x="46.5" y="18" width="3" height="4" rx="1" fill="rgba(255,255,255,0.55)" />
+  <rect x="46.5" y="30" width="3" height="4" rx="1" fill="rgba(255,255,255,0.55)" />
+  <rect x="46.5" y="42" width="3" height="4" rx="1" fill="rgba(255,255,255,0.55)" />
+  <!-- Étincelle IA centrale -->
+  <path d="M32 18 C33.2 26.2, 37.8 30.8, 46 32 C37.8 33.2, 33.2 37.8, 32 46 C30.8 37.8, 26.2 33.2, 18 32 C26.2 30.8, 30.8 26.2, 32 18 Z" fill="url(#aiCore)" />
+  <circle cx="42" cy="21" r="2.2" fill="#67E8F9" />
+</svg>

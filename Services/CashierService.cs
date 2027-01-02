@@ -1,4 +1,5 @@
-﻿using CineManager.Data;
+using System.Security.Cryptography;
+using CineManager.Data;
 using CineManager.dtos;
 using CineManager.DTOs;
 using CineManager.Models.Entities;
@@ -33,7 +34,7 @@ public class CashierService : ICashierService
 
         return await _db.Seances
             .AsNoTracking()
-            .Where(s => s.DateHeureDebut >= debut && s.DateHeureDebut < fin)
+            .Where(s => !s.EstAnnulee && s.DateHeureDebut >= debut && s.DateHeureDebut < fin)
             .OrderBy(s => s.DateHeureDebut)
             .Select(s => new SeanceDuJourDto(
                 s.Id,
@@ -51,7 +52,7 @@ public class CashierService : ICashierService
 
         var seances = await _db.Seances
             .AsNoTracking()
-            .Where(s => s.DateHeureDebut >= debut && s.DateHeureDebut < fin)
+            .Where(s => !s.EstAnnulee && s.DateHeureDebut >= debut && s.DateHeureDebut < fin)
             .OrderBy(s => s.DateHeureDebut)
             .Select(s => new
             {
@@ -61,7 +62,7 @@ public class CashierService : ICashierService
                 SalleNom = s.Salle != null ? s.Salle.Nom : "Salle",
                 Capacite = s.Salle != null ? s.Salle.Sieges.Count : 0,
                 Vendus = _db.Reservations
-                    .Where(r => r.SeanceId == s.Id)
+                    .Where(r => r.SeanceId == s.Id && r.Statut != StatutReservation.Annulee)
                     .SelectMany(r => r.Sieges)
                     .Count()
             })
@@ -89,15 +90,16 @@ public class CashierService : ICashierService
         var ids = siegeIds.Distinct().ToList();
         if (ids.Count == 0) return 0m;
 
-        var seanceExiste = await _db.Seances
+        var seance = await _db.Seances
             .AsNoTracking()
-            .AnyAsync(s => s.Id == seanceId);
+            .Include(s => s.Salle)
+            .FirstOrDefaultAsync(s => s.Id == seanceId);
 
-        if (!seanceExiste) return 0m;
+        if (seance is null) return 0m;
 
         var prixUnitaire = await _db.Tarifs
             .AsNoTracking()
-            .OrderBy(t => t.Id)
+            .Where(t => t.TypeSalle == seance.Salle.Type && t.TypeSeance == seance.Type)
             .Select(t => (decimal?)t.Prix)
             .FirstOrDefaultAsync()
             ?? 50.00m;
@@ -111,59 +113,96 @@ public class CashierService : ICashierService
         if (siegeIds.Count == 0)
             return new ResultatVente(false, null, 0m, "Aucun siège sélectionné.");
 
+        var now = DateTime.UtcNow;
         await using var tx = await _db.Database.BeginTransactionAsync();
 
-        var dejaPris = await _db.Reservations
-            .Where(r => r.SeanceId == vente.SeanceId)
-            .SelectMany(r => r.Sieges)
-            .AnyAsync(rs => siegeIds.Contains(rs.SiegeId));
+        var seance = await _db.Seances
+            .Include(s => s.Salle)
+            .Include(s => s.Film)
+            .FirstOrDefaultAsync(s => s.Id == vente.SeanceId && !s.EstAnnulee);
+
+        if (seance is null)
+            return new ResultatVente(false, null, 0m, "Séance introuvable ou annulée.");
+
+        var dejaPris = await _db.ReservationSieges
+            .AnyAsync(rs => rs.SeanceId == vente.SeanceId && siegeIds.Contains(rs.SiegeId));
 
         if (dejaPris)
             return new ResultatVente(false, null, 0m, "Un ou plusieurs sièges sont déjà vendus.");
 
-        var verrouActifAutre = await _db.Set<SiegeVerrou>()
+        var verrouActifAutre = await _db.SiegesVerrous
             .AnyAsync(v => v.SeanceId == vente.SeanceId
                 && siegeIds.Contains(v.SiegeId)
                 && v.UserId != caissierId
-                && v.ExpireLe > DateTime.UtcNow);
+                && v.ExpireLe > now);
 
         if (verrouActifAutre)
             return new ResultatVente(false, null, 0m, "Un ou plusieurs sièges sont verrouillés par un autre utilisateur.");
 
-        var montant = await CalculerMontantAsync(vente.SeanceId, siegeIds);
-        var prixSiege = siegeIds.Count > 0 ? montant / siegeIds.Count : 0m;
+        var sousTotal = await CalculerMontantAsync(vente.SeanceId, siegeIds);
+        var remise = 0m;
+
+        if (!string.IsNullOrWhiteSpace(vente.CodePromo))
+        {
+            var codeNorm = vente.CodePromo.Trim().ToUpperInvariant();
+            var promo = await _db.CodesPromo.FirstOrDefaultAsync(c =>
+                c.Code.ToUpper() == codeNorm && c.EstActif && c.DateExpiration >= now && c.Utilisations < c.UtilisationsMax);
+            if (promo is not null)
+            {
+                remise = Math.Round(sousTotal * (promo.PourcentageRemise / 100m), 2);
+                promo.Utilisations++;
+            }
+        }
+
+        var montantFinal = Math.Max(0m, sousTotal - remise);
+        var prixSiege = siegeIds.Count > 0 ? Math.Round(sousTotal / siegeIds.Count, 2) : 0m;
+
+        string? clientUserId = null;
+        if (!string.IsNullOrWhiteSpace(vente.EmailClient))
+        {
+            clientUserId = await _db.Users
+                .AsNoTracking()
+                .Where(u => u.Email == vente.EmailClient.Trim())
+                .Select(u => u.Id)
+                .FirstOrDefaultAsync();
+        }
 
         var reservation = new Reservation
         {
             SeanceId = vente.SeanceId,
-            UserId = caissierId,
-            DateReservation = DateTime.UtcNow,
+            UserId = clientUserId,
+            CaissierId = caissierId,
+            VenteGuichet = true,
+            DateReservation = now,
+            MontantTotal = montantFinal,
+            MontantRemise = remise,
+            Statut = StatutReservation.Payee,
             Sieges = siegeIds.Select(id => new ReservationSiege
             {
+                SeanceId = vente.SeanceId,
                 SiegeId = id,
                 Prix = prixSiege
-            }).ToList()
+            }).ToList(),
+            Billet = new Billet
+            {
+                Reference = $"CM-{now:yyyyMMdd}-{RandomNumberGenerator.GetHexString(6)}",
+                EstUtilise = false
+            }
         };
 
         _db.Reservations.Add(reservation);
-        await _db.SaveChangesAsync();
-
-        var billets = siegeIds.Select(_ => new Billet
-        {
-            ReservationId = reservation.Id
-        }).ToList();
-
-        _db.Billets.AddRange(billets);
         await _db.SaveChangesAsync();
 
         await _bookingService.LibererVerrousUtilisateurAsync(vente.SeanceId, caissierId);
 
         await _auditService.LogAsync(
             "VENTE_GUICHET",
-            $"EstGuichet=true | Réservation #{reservation.Id} | {siegeIds.Count} sièges | {montant:0.00} MAD | {vente.ModePaiement}",
+            $"Réservation #{reservation.Id} | {siegeIds.Count} siège(s) | {montantFinal:0.00} MAD | {vente.ModePaiement}",
             caissierId);
 
         await tx.CommitAsync();
+
+        var billets = reservation.Billet is not null ? new List<Billet> { reservation.Billet } : new List<Billet>();
 
         if (!string.IsNullOrWhiteSpace(vente.EmailClient) && _ticketMailer != null)
         {
@@ -177,6 +216,6 @@ public class CashierService : ICashierService
             await _ticketMailer.EnvoyerConfirmationAsync(reservation, billets);
         }
 
-        return new ResultatVente(true, reservation.Id, montant, null, billets);
+        return new ResultatVente(true, reservation.Id, montantFinal, null, billets);
     }
 }

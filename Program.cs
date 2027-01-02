@@ -1,18 +1,57 @@
-using CineManager.BackgroundTasks;
+ï»¿using CineManager.BackgroundTasks;
 using CineManager.Data;
 using CineManager.Models.Entities;
 using CineManager.Services;
 using CineManager.Services.IMPL;
 using CineManager.Services.Interface;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
-// ===== Base de données =====
-var cs = builder.Configuration.GetConnectionString("DefaultConnection")!;
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs));
+// ===== Base de donnÃ©es : PostgreSQL (Supabase/Vercel) ou SQL Server (local) =====
+var rawCs = Environment.GetEnvironmentVariable("DATABASE_URL")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Aucune chaÃ®ne de connexion configurÃ©e.");
+
+static string NormalizePostgresConnectionString(string input)
+{
+    if (!input.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
+        !input.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        return input;
+
+    var uri = new Uri(input);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var user = Uri.UnescapeDataString(userInfo[0]);
+    var pass = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : "";
+    var port = uri.Port > 0 ? uri.Port : 5432;
+    var db = uri.AbsolutePath.TrimStart('/');
+    return $"Host={uri.Host};Port={port};Database={db};Username={user};Password={pass};SSL Mode=Require;Trust Server Certificate=true";
+}
+
+var isPostgres = rawCs.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+    || rawCs.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase)
+    || rawCs.Contains("Host=", StringComparison.OrdinalIgnoreCase);
+
+builder.Services.AddDbContext<ApplicationDbContext>(o =>
+{
+    if (isPostgres)
+        o.UseNpgsql(NormalizePostgresConnectionString(rawCs));
+    else
+        o.UseSqlServer(rawCs);
+});
+
+// ===== Proxy / Forwarded Headers (Vercel) =====
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // ===== Session =====
 builder.Services.AddDistributedMemoryCache();
@@ -39,9 +78,10 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
-// ===== Exports & IA =====
+// ===== Exports & IA (BNF10 : timeout strict 5s + fallback) =====
 builder.Services.AddScoped<IExportService, ExportService>();
 builder.Services.AddScoped<IAffluencePredictionService, AffluencePredictionService>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
 var aiBaseUrl = builder.Configuration["Ai:BaseUrl"];
 builder.Services.AddHttpClient<ISynopsisGeneratorService, SynopsisGeneratorService>(client =>
@@ -51,25 +91,29 @@ builder.Services.AddHttpClient<ISynopsisGeneratorService, SynopsisGeneratorServi
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 
-// ===== Cookie sécurisé =====
+builder.Services.AddHttpClient<IAiAssistantService, AiAssistantService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+
+// ===== Cookie sÃ©curisÃ© =====
 builder.Services.ConfigureApplicationCookie(o =>
 {
     o.LoginPath = "/Account/Login";
     o.AccessDeniedPath = "/Account/AccessDenied";
     o.Cookie.HttpOnly = true;
-    o.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-        ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
     o.Cookie.SameSite = SameSiteMode.Lax;
     o.ExpireTimeSpan = TimeSpan.FromDays(14);
     o.SlidingExpiration = true;
 });
 
-// ===== MVC + Anti-CSRF =====
+// ===== MVC + Anti-CSRF global =====
 builder.Services.AddControllersWithViews(o =>
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddHttpContextAccessor();
 
-// ===== Services métier =====
+// ===== Services mÃ©tier =====
 builder.Services.AddScoped<ISalleService, SalleService>();
 builder.Services.AddScoped<ISeanceService, SeanceService>();
 builder.Services.AddScoped<ITarifService, TarifService>();
@@ -90,63 +134,37 @@ builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IFileValidator, FileValidator>();
 builder.Services.AddScoped<IFileUploadService, FileUploadService>();
 
-// ===== Tâche de fond : libération des sièges expirés =====
+// ===== TÃ¢che de fond : libÃ©ration des siÃ¨ges expirÃ©s =====
 builder.Services.AddHostedService<LiberationSiegesService>();
 
 var app = builder.Build();
 
-// ===== Compte admin (développement uniquement) =====
-if (app.Environment.IsDevelopment())
+// ===== Migrations automatiques + Data Seeding sÃ©curisÃ© =====
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
-    var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-
-    void Verifier(IdentityResult r)
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+    try
     {
-        if (!r.Succeeded)
-            throw new Exception(string.Join(" | ", r.Errors.Select(e => e.Description)));
+        await DbSeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
     }
-
-    foreach (var role in new[] { "Administrateur", "Caissier", "Client" })
-        if (!await roles.RoleExistsAsync(role))
-            Verifier(await roles.CreateAsync(new IdentityRole(role)));
-
-    var email = app.Configuration["Admin:Email"]
-        ?? throw new Exception("Admin:Email manque dans secrets.json");
-    var password = app.Configuration["Admin:Password"]
-        ?? throw new Exception("Admin:Password manque dans secrets.json");
-
-    var user = await users.FindByEmailAsync(email);
-    if (user is null)
+    catch (Exception ex)
     {
-        user = new ApplicationUser { UserName = email, Email = email, NomComplet = "Administrateur" };
-        Verifier(await users.CreateAsync(user, password));
+        logger.LogError(ex, "Erreur lors de l'initialisation de la base de donnÃ©es (migrations/seeding).");
     }
-    else
-    {
-        user.UserName = email;
-        Verifier(await users.UpdateAsync(user));
-        var token = await users.GeneratePasswordResetTokenAsync(user);
-        Verifier(await users.ResetPasswordAsync(user, token, password));
-    }
-
-    Verifier(await users.SetLockoutEndDateAsync(user, null));
-
-    if (!await users.IsInRoleAsync(user, "Administrateur"))
-        Verifier(await users.AddToRoleAsync(user, "Administrateur"));
-
-    Console.WriteLine("ADMIN PRÊT : " + email);
 }
 
 // ===== Pipeline HTTP =====
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
-
-app.UseHttpsRedirection();
+else
+{
+    app.UseHttpsRedirection();
+}
 
 app.Use(async (ctx, next) =>
 {

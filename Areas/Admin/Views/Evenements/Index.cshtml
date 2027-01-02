@@ -1,0 +1,61 @@
+@model List<CineManager.Models.Entities.Seance>
+@{
+    ViewData["Title"] = "Séances Événements";
+}
+
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Séances Événements</h1>
+        <p class="cine-page-subtitle">Avant-premières et soirées ciné-club réservées aux titulaires d'une carte de fidélité.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Nouvel événement</a>
+</div>
+
+<div class="card overflow-hidden">
+    <div class="cine-table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Date &amp; heure</th>
+                    <th>Film</th>
+                    <th>Salle</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Aucune séance événement programmée.</td></tr>
+                }
+                else
+                {
+                    @foreach (var ev in Model)
+                    {
+                        <tr>
+                            <td class="cine-tabular fw-semibold">@ev.DateHeureDebut.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="fw-medium">@ev.Film?.Titre</td>
+                            <td>@ev.Salle?.Nom</td>
+                            <td>
+                                <span class="badge @(ev.EstAnnulee ? "bg-secondary" : "bg-warning")">
+                                    @(ev.EstAnnulee ? "Annulé" : "Événement")
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@ev.Id" class="btn btn-sm btn-warning">Modifier</a>
+                                @if (!ev.EstAnnulee)
+                                {
+                                    <form asp-action="Annuler" asp-route-id="@ev.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Annuler cet événement ?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger">Annuler</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

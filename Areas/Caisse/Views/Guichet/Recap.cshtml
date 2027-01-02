@@ -1,22 +1,32 @@
-﻿@{
+@{
     ViewData["Title"] = "Récapitulatif de vente";
     var reservationId = (int)ViewBag.ReservationId;
 }
 
-<div class="alert alert-success">
-    <h4>Vente enregistrée — Réservation #@reservationId</h4>
-    <p>Les billets sont prêts pour l'impression immédiate.</p>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Récapitulatif de vente</h1>
+        <p class="cine-page-subtitle cine-tabular">Réservation <span class="cine-mono fw-semibold">#@reservationId</span></p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index">← Nouvelle vente</a>
 </div>
 
-<div class="d-flex gap-2">
-    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimer le reçu</button>
-    <a class="btn btn-outline-dark"
-       target="_blank"
-       asp-area=""
-       asp-controller="Ticket"
-       asp-action="Pdf"
-       asp-route-reservationId="@reservationId">
-        Télécharger PDF billets
-    </a>
-    <a class="btn btn-secondary" asp-action="Index">Nouvelle vente</a>
+<div class="cine-card">
+    <div class="alert alert-success mb-4">
+        <h2 class="h5 fw-semibold mb-1">Vente enregistrée — Réservation #@reservationId</h2>
+        <p class="mb-0">Les billets sont prêts pour l'impression immédiate.</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimer le reçu</button>
+        <a class="btn btn-outline-dark"
+           target="_blank"
+           asp-area=""
+           asp-controller="Ticket"
+           asp-action="Pdf"
+           asp-route-reservationId="@reservationId">
+            Télécharger PDF billets
+        </a>
+        <a class="btn btn-outline-secondary" asp-action="Index">Nouvelle vente</a>
+    </div>
 </div>

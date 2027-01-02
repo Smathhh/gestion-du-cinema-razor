@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "name": "CineManager — Midnight Cinema & AI Indigo",
+  "colors": {
+    "obsidian": "#0b1120",
+    "canvas": "#f1f5f9",
+    "surface": "#ffffff",
+    "surfaceSubtle": "#e8eef6",
+    "border": "#dbe3ee",
+    "borderStrong": "#cbd5e1",
+    "ink": "#0f172a",
+    "inkSecondary": "#334155",
+    "muted": "#64748b",
+    "primary": "#4f46e5",
+    "primaryHover": "#4338ca",
+    "aiAccent": "#06b6d4",
+    "vip": "#b45309",
+    "vipBg": "#fef3c7",
+    "success": "#047857",
+    "successBg": "#d1fae5"
+  },
+  "typography": {
+    "display": "Sora",
+    "body": "Manrope",
+    "mono": "JetBrains Mono"
+  },
+  "radii": {
+    "sm": "6px",
+    "md": "10px",
+    "lg": "14px"
+  }
+}

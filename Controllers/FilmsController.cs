@@ -15,12 +15,18 @@ public class FilmsController : Controller
     private readonly IFilmCatalogService _filmCatalogService;
     private readonly ApplicationDbContext _context;
     private readonly IAfficheService _affiches;
+    private readonly IRecommendationService _recommendations;
 
-    public FilmsController(IFilmCatalogService filmCatalogService, ApplicationDbContext context, IAfficheService affiches)
+    public FilmsController(
+        IFilmCatalogService filmCatalogService,
+        ApplicationDbContext context,
+        IAfficheService affiches,
+        IRecommendationService recommendations)
     {
         _filmCatalogService = filmCatalogService;
         _context = context;
         _affiches = affiches;
+        _recommendations = recommendations;
     }
 
     [HttpGet]
@@ -84,6 +90,11 @@ public class FilmsController : Controller
             DateSelectionnee = date?.Date,
             SeancesParJour = seancesParJour
         };
+
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        ViewBag.EstFavori = !string.IsNullOrEmpty(userId)
+            && await _context.Favoris.AsNoTracking().AnyAsync(f => f.UserId == userId && f.FilmId == id);
+        ViewBag.FilmsSimilaires = await _recommendations.GetSimilarFilmsAsync(id, 3);
 
         return View(vm);
     }

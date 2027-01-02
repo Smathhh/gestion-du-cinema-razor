@@ -1,6 +1,5 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using CineManager.dtos;
-using CineManager.DTOs;
 using CineManager.Services;
 using CineManager.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
@@ -13,10 +12,12 @@ namespace CineManager.Areas.Caisse.controller;
 public class GuichetController : Controller
 {
     private readonly ICashierService _cashierService;
+    private readonly ISeatService _seatService;
 
-    public GuichetController(ICashierService cashierService)
+    public GuichetController(ICashierService cashierService, ISeatService seatService)
     {
         _cashierService = cashierService;
+        _seatService = seatService;
     }
 
     public async Task<IActionResult> Index()
@@ -39,9 +40,17 @@ public class GuichetController : Controller
         return Json(data);
     }
 
-    public IActionResult SeatMap(int seanceId)
+    public async Task<IActionResult> SeatMap(int seanceId)
     {
-        var vm = new VenteGuichetVm { SeanceId = seanceId };
+        var map = await _seatService.GetSeatMapAsync(seanceId);
+        ViewBag.SeatMap = map;
+        var vm = new VenteGuichetVm
+        {
+            SeanceId = seanceId,
+            FilmTitre = map.FilmTitre,
+            SalleNom = map.SalleNom,
+            DateHeureDebut = map.DateDebut
+        };
         return View(vm);
     }
 
@@ -55,6 +64,7 @@ public class GuichetController : Controller
         if (!resultat.Succes)
         {
             ModelState.AddModelError(string.Empty, resultat.MessageErreur ?? "Vente impossible.");
+            ViewBag.SeatMap = await _seatService.GetSeatMapAsync(vm.SeanceId);
             return View("SeatMap", vm);
         }
 

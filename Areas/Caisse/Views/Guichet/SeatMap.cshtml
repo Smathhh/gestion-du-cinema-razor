@@ -1,40 +1,175 @@
-﻿@model CineManager.dtos.VenteGuichetVm
+@model CineManager.dtos.VenteGuichetVm
+@using CineManager.dtos
+@using CineManager.Models.Enums
+@using System.Globalization
 @{
     ViewData["Title"] = "Plan de salle — Guichet";
+    var seatMap = ViewBag.SeatMap as SeatMapDto;
+    var rangees = seatMap?.Sieges
+        .GroupBy(s => s.Rangee)
+        .OrderBy(g => g.Key)
+        .ToList() ?? new();
 }
 
-<h2>Plan de salle (Guichet)</h2>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Vente au guichet — @(seatMap?.FilmTitre ?? "Séance")</h1>
+        <p class="cine-page-subtitle cine-tabular">
+            @(seatMap is not null ? $"Salle {seatMap.SalleNom} · {seatMap.DateDebut:dddd dd MMMM yyyy 'à' HH:mm}" : "Sélectionnez les sièges et validez l'encaissement.")
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Retour aux séances</a>
+</div>
 
 <form asp-area="Caisse" asp-controller="Guichet" asp-action="Vendre" method="post" id="formVenteGuichet">
     @Html.AntiForgeryToken()
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
     <input type="hidden" asp-for="SeanceId" />
     <div id="siegesSelectionnesContainer"></div>
 
-    @* Réutiliser ici le partial JS commun du plan de salle (ex. _SeatMapPartial) *@
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="cine-card">
+                <div class="d-flex flex-wrap gap-3 small mb-4">
+                    <span><span class="legend-dot seat-libre border"></span> Libre</span>
+                    <span><span class="legend-dot seat-vip border"></span> VIP</span>
+                    <span><span class="legend-dot seat-selected"></span> Sélectionné</span>
+                    <span><span class="legend-dot seat-occupe"></span> Occupé</span>
+                    <span><span class="legend-dot seat-verrouille"></span> Verrouillé</span>
+                </div>
 
-    <div class="row mt-3">
-        <div class="col-md-4">
-            <label asp-for="ModePaiement" class="form-label">Mode de paiement</label>
-            <select asp-for="ModePaiement" class="form-select">
-                <option value="Especes">Espèces</option>
-                <option value="Carte">Carte bancaire</option>
-                <option value="BonCadeau">Bon cadeau</option>
-            </select>
-        </div>
-        <div class="col-md-4">
-            <label asp-for="CodePromo" class="form-label">Code promo (optionnel)</label>
-            <input asp-for="CodePromo" class="form-control" />
-        </div>
-        <div class="col-md-4">
-            <label asp-for="EmailClient" class="form-label">E-mail client (optionnel)</label>
-            <input asp-for="EmailClient" class="form-control" type="email" />
-        </div>
-    </div>
+                <div class="text-center mb-4">
+                    <div class="seat-screen mx-auto w-75 mb-1"></div>
+                    <small class="text-muted text-uppercase fw-semibold">Écran</small>
+                </div>
 
-    <div class="mt-4 d-flex gap-2">
-        <button type="submit" class="btn btn-success">Encaisser et imprimer</button>
-        <a asp-action="Index" class="btn btn-secondary">Retour</a>
+                @if (rangees.Count == 0)
+                {
+                    <div class="alert alert-info mb-0">Aucun siège configuré pour cette salle.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2 align-items-center overflow-auto pb-2">
+                        @foreach (var rangee in rangees)
+                        {
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold text-muted text-end cine-mono" style="width: 24px;">@rangee.Key</span>
+                                <div class="d-flex gap-1 flex-nowrap">
+                                    @foreach (var siege in rangee.OrderBy(s => s.Numero))
+                                    {
+                                        var disabled = siege.Etat == EtatSiege.Occupe || siege.Etat == EtatSiege.Verrouille;
+                                        var css = siege.Etat switch
+                                        {
+                                            EtatSiege.Occupe => "seat-occupe",
+                                            EtatSiege.Verrouille => "seat-verrouille",
+                                            EtatSiege.Vip => "seat-vip",
+                                            _ => "seat-libre"
+                                        };
+                                        <button type="button"
+                                                class="seat-btn @css"
+                                                data-seat-id="@siege.Id"
+                                                data-seat-label="@($"{siege.Rangee}{siege.Numero}")"
+                                                data-seat-price="@siege.Prix.ToString(CultureInfo.InvariantCulture)"
+                                                title="@($"{siege.Rangee}{siege.Numero} — {siege.Prix:0.00} MAD")"
+                                                disabled="@(disabled ? "disabled" : null)">
+                                            @siege.Numero
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="cine-card sticky-top" style="top: 84px;">
+                <h2 class="h6 mb-3">Encaissement guichet</h2>
+
+                <div id="guichet-selected-list" class="mb-3 small text-muted">Aucun siège sélectionné.</div>
+
+                <div class="d-flex justify-content-between align-items-center border-top border-bottom py-2 mb-3 cine-tabular">
+                    <span class="fw-semibold">Total estimé</span>
+                    <span class="fs-5 fw-bold" id="guichet-total">0,00 MAD</span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ModePaiement" class="form-label">Mode de paiement</label>
+                    <select asp-for="ModePaiement" class="form-select">
+                        <option value="Especes">Espèces</option>
+                        <option value="Carte">Carte bancaire</option>
+                        <option value="BonCadeau">Bon cadeau</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CodePromo" class="form-label">Code promo (optionnel)</label>
+                    <input asp-for="CodePromo" class="form-control cine-mono" placeholder="EX: EMSI10" />
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="EmailClient" class="form-label">E-mail client (optionnel)</label>
+                    <input asp-for="EmailClient" class="form-control" type="email" placeholder="client@exemple.com" />
+                </div>
+
+                <button type="submit" id="btnEncaisserGuichet" class="btn btn-primary w-100" disabled>
+                    Encaisser et générer le billet
+                </button>
+            </div>
+        </div>
     </div>
 </form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const selected = new Map();
+            const container = document.getElementById('siegesSelectionnesContainer');
+            const listEl = document.getElementById('guichet-selected-list');
+            const totalEl = document.getElementById('guichet-total');
+            const submitBtn = document.getElementById('btnEncaisserGuichet');
+
+            function refresh() {
+                container.innerHTML = '';
+                if (selected.size === 0) {
+                    listEl.innerHTML = 'Aucun siège sélectionné.';
+                    totalEl.textContent = '0,00 MAD';
+                    submitBtn.disabled = true;
+                    return;
+                }
+                let total = 0;
+                const badges = [];
+                selected.forEach((info, id) => {
+                    total += info.price;
+                    badges.push(`<span class="badge bg-dark cine-mono me-1 mb-1">${info.label}</span>`);
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = 'SiegeIds';
+                    inp.value = id;
+                    container.appendChild(inp);
+                });
+                listEl.innerHTML = badges.join('');
+                totalEl.textContent = `${total.toFixed(2).replace('.', ',')} MAD`;
+                submitBtn.disabled = false;
+            }
+
+            document.querySelectorAll('.seat-btn:not(:disabled)').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.seatId;
+                    if (selected.has(id)) {
+                        selected.delete(id);
+                        btn.classList.remove('seat-selected');
+                    } else {
+                        selected.set(id, {
+                            label: btn.dataset.seatLabel,
+                            price: parseFloat(btn.dataset.seatPrice || '0')
+                        });
+                        btn.classList.add('seat-selected');
+                    }
+                    refresh();
+                });
+            });
+        })();
+    </script>
+}

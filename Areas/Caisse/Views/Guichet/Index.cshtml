@@ -1,38 +1,65 @@
-﻿@model IEnumerable<CineManager.dtos.SeanceDuJourDto>
+@model IEnumerable<CineManager.dtos.SeanceDuJourDto>
 @{
     ViewData["Title"] = "Vente au guichet — Séances du jour";
 }
 
-<h2>Séances du jour</h2>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Séances du jour</h1>
+        <p class="cine-page-subtitle">Sélectionnez une séance pour ouvrir le plan de salle et encaisser au guichet.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="Caisse" asp-controller="Guichet" asp-action="Remplissage" class="btn btn-outline-secondary btn-sm">Remplissage</a>
+        <a asp-area="Caisse" asp-controller="Controle" asp-action="Index" class="btn btn-outline-primary btn-sm">Contrôle billets</a>
+    </div>
+</div>
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Heure</th>
-            <th>Film</th>
-            <th>Salle</th>
-            <th>Places restantes</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var s in Model)
-        {
-            <tr>
-                <td>@s.DateHeureDebut.ToString("HH:mm")</td>
-                <td>@s.FilmTitre</td>
-                <td>@s.SalleNom</td>
-                <td>@s.PlacesRestantes</td>
-                <td>
-                    <a class="btn btn-primary btn-sm"
-                       asp-area="Caisse"
-                       asp-controller="Guichet"
-                       asp-action="SeatMap"
-                       asp-route-seanceId="@s.SeanceId">
-                        Sélectionner les sièges
-                    </a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+@if (!Model.Any())
+{
+    <div class="cine-card text-center py-5">
+        <p class="fw-semibold mb-1">Aucune séance programmée aujourd'hui.</p>
+        <p class="text-muted small mb-0">Les séances du jour apparaîtront ici dès leur programmation.</p>
+    </div>
+}
+else
+{
+    <div class="card overflow-hidden">
+        <div class="cine-table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Heure</th>
+                        <th>Film</th>
+                        <th>Salle</th>
+                        <th class="text-end">Places restantes</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold cine-time">@s.DateHeureDebut.ToString("HH:mm")</td>
+                            <td class="fw-medium">@s.FilmTitre</td>
+                            <td>@s.SalleNom</td>
+                            <td class="text-end">
+                                <span class="badge @(s.PlacesRestantes > 10 ? "bg-success" : "bg-warning")">
+                                    @s.PlacesRestantes
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-primary btn-sm"
+                                   asp-area="Caisse"
+                                   asp-controller="Guichet"
+                                   asp-action="SeatMap"
+                                   asp-route-seanceId="@s.SeanceId">
+                                    Sélectionner les sièges
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

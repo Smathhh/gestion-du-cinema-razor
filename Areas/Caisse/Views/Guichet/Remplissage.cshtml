@@ -1,42 +1,58 @@
-﻿@model List<CineManager.DTOs.RemplissageDto>
+@model List<CineManager.DTOs.RemplissageDto>
 @{
     ViewData["Title"] = "Remplissage des séances du jour";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Remplissage des séances du jour</h2>
-    <div class="text-muted small">
-        Mise à jour auto (15s) — Dernier refresh : <span id="lastRefresh">--:--:--</span>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Remplissage des séances du jour</h1>
+        <p class="cine-page-subtitle">Suivi en temps réel de l'occupation des salles.</p>
+    </div>
+    <div class="text-muted small cine-tabular">
+        Mise à jour auto (15s) — Dernier refresh : <span id="lastRefresh" class="cine-mono fw-semibold text-dark">--:--:--</span>
     </div>
 </div>
 
-<table class="table table-bordered table-striped align-middle" id="remplissageTable">
-    <thead class="table-dark">
-        <tr>
-            <th>Séance</th>
-            <th>Vendus</th>
-            <th>Capacité</th>
-            <th style="width: 30%;">Remplissage</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.Seance</td>
-                <td>@item.Vendus</td>
-                <td>@item.Capacite</td>
-                <td>
-                    <div class="progress">
-                        <div class="progress-bar" role="progressbar" style="width: @item.Pourcentage%;">
-                            @item.Pourcentage%
-                        </div>
-                    </div>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div class="card overflow-hidden">
+    <div class="cine-table-responsive">
+        <table class="table table-hover align-middle" id="remplissageTable">
+            <thead>
+                <tr>
+                    <th>Séance</th>
+                    <th class="text-end">Vendus</th>
+                    <th class="text-end">Capacité</th>
+                    <th style="width: 30%;">Remplissage</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">Aucune séance programmée aujourd'hui.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-medium">@item.Seance</td>
+                            <td class="text-end">@item.Vendus</td>
+                            <td class="text-end">@item.Capacite</td>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar" role="progressbar" style="width: @item.Pourcentage%; background-color: var(--cine-primary);">
+                                        @item.Pourcentage%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
 
 @section Scripts {
     <script src="~/js/remplissage.js" asp-append-version="true"></script>

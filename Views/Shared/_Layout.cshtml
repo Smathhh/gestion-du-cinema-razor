@@ -1,70 +1,80 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - CineManager</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/cinemanager-logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/CineManager.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CineManager</a>
+        <nav class="navbar navbar-expand-lg cine-navbar sticky-top">
+            <div class="container">
+                <a class="cine-brand me-4" asp-area="" asp-controller="Home" asp-action="Index">
+                    <img src="~/images/cinemanager-logo.svg" alt="CineManager" class="cine-brand-logo" />
+                    <span>Cine<span class="cine-brand-accent">Manager</span></span>
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                        aria-expanded="false" aria-label="Basculer la navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between gap-3">
+                    <ul class="navbar-nav flex-grow-1 align-items-lg-center gap-1 mt-2 mt-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Accueil</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link" asp-area="" asp-controller="Films" asp-action="Index">Catalogue</a>
                         </li>
 
                         @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Client"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Seances" asp-action="Index">Séances</a>
+                                <a class="nav-link" asp-area="" asp-controller="Reservations" asp-action="MesReservations">Mes réservations</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Reservations" asp-action="MesReservations">Mes réservations</a>
+                                <a class="nav-link" asp-area="" asp-controller="Client" asp-action="Profile">Mon profil</a>
                             </li>
                         }
 
                         @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Caissier") || User.IsInRole("Administrateur")))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Caisse" asp-controller="Guichet" asp-action="Index">Guichet</a>
+                                <a class="nav-link" asp-area="Caisse" asp-controller="Guichet" asp-action="Index">Guichet</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Caisse" asp-controller="Guichet" asp-action="Remplissage">Remplissage</a>
+                                <a class="nav-link" asp-area="Caisse" asp-controller="Guichet" asp-action="Remplissage">Remplissage</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Caisse" asp-controller="Controle" asp-action="Index">Validation billets</a>
+                                <a class="nav-link" asp-area="Caisse" asp-controller="Controle" asp-action="Index">Contrôle</a>
                             </li>
                         }
 
                         @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Administrateur"))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Salles" asp-action="Index">Salles</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Films" asp-action="Index">Films</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Seances" asp-action="Manage">Gestion séances</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Evenements" asp-action="Index">Événements</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Utilisateurs" asp-action="Index">Utilisateurs</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Administration
+                                </a>
+                                <ul class="dropdown-menu cine-dropdown">
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tableau de bord</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="FilmsAdmin" asp-action="Index">Films (CRUD + IA)</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Salles" asp-action="Index">Salles</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Seances" asp-action="Index">Séances &amp; Prédiction IA</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Evenements" asp-action="Index">Événements</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Tarifs" asp-action="Index">Tarifs</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Promotions" asp-action="Index">Promos &amp; Happy Hour</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Users" asp-action="Index">Utilisateurs &amp; Rôles</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Logs" asp-action="Index">Logs de sécurité</a></li>
+                                </ul>
                             </li>
                         }
                     </ul>
@@ -74,15 +84,29 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    @{
+        var isFullBleed = ViewData["FullBleed"] as bool? == true;
+    }
+    @if (isFullBleed)
+    {
+        <main role="main" class="cine-main p-0 d-flex flex-column">
             @RenderBody()
         </main>
-    </div>
+    }
+    else
+    {
+        <main role="main" class="cine-main">
+            <div class="container">
+                @RenderBody()
+            </div>
+        </main>
+    }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - CineManager - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="cine-footer">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; 2026 CineManager — Billetterie &amp; Gestion de cinéma</span>
+            <a asp-area="" asp-controller="Home" asp-action="Privacy">Confidentialité</a>
         </div>
     </footer>
     <div id="cinebot-widget-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050;"></div>
@@ -90,6 +114,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/cinebot.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

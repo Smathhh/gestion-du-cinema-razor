@@ -1,69 +1,77 @@
-﻿@model CineManager.dtos.PagedResult<CineManager.Models.Entities.Film>
+@model CineManager.dtos.PagedResult<CineManager.Models.Entities.Film>
 @{
     ViewData["Title"] = "Gestion des Films";
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Gestion des Films</h2>
-        <a asp-action="Create" class="btn btn-primary">+ Nouveau Film</a>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Gestion des Films</h1>
+        <p class="cine-page-subtitle">Ajoutez, modifiez ou retirez des films du catalogue.</p>
     </div>
+    <a asp-action="Create" class="btn btn-primary">+ Nouveau Film</a>
+</div>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">@TempData["Success"]</div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">@TempData["Error"]</div>
-    }
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
 
-    <form method="get" class="row g-2 mb-3">
-        <div class="col-md-4">
-            <input type="text" name="recherche" value="@ViewBag.Recherche" class="form-control" placeholder="Titre, genre, réalisateur..." />
+<form method="get" class="cine-filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5 col-lg-4">
+            <label for="admin-film-search" class="form-label">Recherche</label>
+            <input id="admin-film-search" type="text" name="recherche" value="@ViewBag.Recherche" class="form-control" placeholder="Titre, genre, réalisateur..." />
         </div>
         <div class="col-auto">
             <button type="submit" class="btn btn-outline-secondary">Rechercher</button>
         </div>
-    </form>
+    </div>
+</form>
 
-    <table class="table table-hover align-middle">
-        <thead class="table-dark">
-            <tr>
-                <th>Affiche</th>
-                <th>Titre</th>
-                <th>Genre</th>
-                <th>Durée</th>
-                <th>À l'affiche</th>
-                <th class="text-end">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var film in Model.Items)
-            {
+<div class="card overflow-hidden">
+    <div class="cine-table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td>
-                        <img src="@(string.IsNullOrEmpty(film.AfficheUrl) ? "/images/placeholder.png" : film.AfficheUrl)"
-                             alt="@film.Titre" style="width:50px; height:70px; object-fit:cover;" class="rounded" />
-                    </td>
-                    <td>@film.Titre</td>
-                    <td>@film.Genre</td>
-                    <td>@film.DureeMinutes min</td>
-                    <td>
-                        <span class="badge @(film.EstALAffiche ? "bg-success" : "bg-secondary")">
-                            @(film.EstALAffiche ? "Oui" : "Non")
-                        </span>
-                    </td>
-                    <td class="text-end">
-                        <a asp-action="Edit" asp-route-id="@film.Id" class="btn btn-sm btn-warning">Modifier</a>
-                        <form asp-action="Delete" asp-route-id="@film.Id" method="post" class="d-inline"
-                              onsubmit="return confirm('Confirmer la suppression de ce film ?');">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
-                        </form>
-                    </td>
+                    <th>Affiche</th>
+                    <th>Titre</th>
+                    <th>Genre</th>
+                    <th class="text-end">Durée</th>
+                    <th>À l'affiche</th>
+                    <th class="text-end">Actions</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var film in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <img src="@(string.IsNullOrEmpty(film.AfficheUrl) ? "/images/placeholder.svg" : film.AfficheUrl)"
+                                 alt="@film.Titre" style="width:48px; height:68px; object-fit:cover;" class="rounded border" />
+                        </td>
+                        <td class="fw-semibold">@film.Titre</td>
+                        <td>@film.Genre</td>
+                        <td class="text-end">@film.DureeMinutes min</td>
+                        <td>
+                            <span class="badge @(film.EstALAffiche ? "bg-success" : "bg-secondary")">
+                                @(film.EstALAffiche ? "Oui" : "Non")
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@film.Id" class="btn btn-sm btn-warning">Modifier</a>
+                            <form asp-action="Delete" asp-route-id="@film.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Confirmer la suppression de ce film ?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

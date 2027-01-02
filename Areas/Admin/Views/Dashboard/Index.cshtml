@@ -1,4 +1,4 @@
-﻿@model CineManager.Models.DTOs.DashboardDto
+@model CineManager.Models.DTOs.DashboardDto
 @using CineManager.Models.DTOs
 @{
     ViewData["Title"] = "Tableau de bord statistique";
@@ -6,67 +6,76 @@
     var topFilms = ViewBag.TopFilms as List<FilmTopDto> ?? new();
 }
 
-<h2>Tableau de bord statistique</h2>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Tableau de bord statistique</h1>
+        <p class="cine-page-subtitle">Fréquentation, recettes en MAD et taux d'occupation des salles.</p>
+    </div>
 
-<form method="get" class="row g-2 mb-4">
-    <div class="col-auto">
-        <input type="date" name="debut" value="@ViewBag.Debut" class="form-control" />
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportPdf"
+           asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
+           class="btn btn-outline-danger btn-sm">Export PDF</a>
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportExcel"
+           asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
+           class="btn btn-outline-success btn-sm">Export Excel</a>
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportReservationsExcel"
+           asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
+           class="btn btn-outline-secondary btn-sm">Export Réservations</a>
     </div>
-    <div class="col-auto">
-        <input type="date" name="fin" value="@ViewBag.Fin" class="form-control" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary">Filtrer</button>
-    </div>
-</form>
-<div class="col-auto">
-    <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportPdf"
-       asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
-       class="btn btn-outline-danger">Export PDF</a>
-    <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportExcel"
-       asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
-       class="btn btn-outline-success">Export Excel</a>
-    <a asp-area="Admin" asp-controller="Dashboard" asp-action="ExportReservationsExcel"
-       asp-route-debut="@ViewBag.Debut" asp-route-fin="@ViewBag.Fin"
-       class="btn btn-outline-secondary">Export Réservations</a>
 </div>
 
+<form method="get" class="cine-filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label for="dashboard-debut" class="form-label">Du</label>
+            <input id="dashboard-debut" type="date" name="debut" value="@ViewBag.Debut" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <label for="dashboard-fin" class="form-label">Au</label>
+            <input id="dashboard-fin" type="date" name="fin" value="@ViewBag.Fin" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+        </div>
+    </div>
+</form>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card p-3">
-            <strong>Réservations payées</strong>
-            <div class="fs-4">@Model.NombreReservationsPayees</div>
+    <div class="col-6 col-lg-3">
+        <div class="cine-kpi-card">
+            <div class="cine-kpi-label">Réservations payées</div>
+            <div class="cine-kpi-value">@Model.NombreReservationsPayees</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card p-3">
-            <strong>Places vendues</strong>
-            <div class="fs-4">@Model.PlacesVendues</div>
+    <div class="col-6 col-lg-3">
+        <div class="cine-kpi-card">
+            <div class="cine-kpi-label">Places vendues</div>
+            <div class="cine-kpi-value">@Model.PlacesVendues</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card p-3">
-            <strong>Recettes (MAD)</strong>
-            <div class="fs-4">@Model.RecettesTotales.ToString("N2")</div>
+    <div class="col-6 col-lg-3">
+        <div class="cine-kpi-card">
+            <div class="cine-kpi-label">Recettes totales</div>
+            <div class="cine-kpi-value">@Model.RecettesTotales.ToString("N2")<span class="cine-kpi-unit">MAD</span></div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card p-3">
-            <strong>Occupation moyenne</strong>
-            <div class="fs-4">@Model.TauxOccupationMoyen %</div>
+    <div class="col-6 col-lg-3">
+        <div class="cine-kpi-card">
+            <div class="cine-kpi-label">Occupation moyenne</div>
+            <div class="cine-kpi-value">@Model.TauxOccupationMoyen<span class="cine-kpi-unit">%</span></div>
         </div>
     </div>
 </div>
 
 <div class="row g-4 mb-4">
     <div class="col-md-6">
-        <div class="card p-3">
+        <div class="cine-card">
             <canvas id="chartFrequentation"></canvas>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card p-3">
+        <div class="cine-card">
             <canvas id="chartRecettes"></canvas>
         </div>
     </div>
@@ -74,32 +83,34 @@
 
 <div class="row g-4">
     <div class="col-md-6">
-        <div class="card p-3">
+        <div class="cine-card h-100">
             <canvas id="chartOccupation"></canvas>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card p-3">
-            <h4>Top films</h4>
-            <table class="table table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>Film</th>
-                        <th>Places</th>
-                        <th>Recettes (MAD)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var f in topFilms)
-                    {
+        <div class="card h-100 overflow-hidden">
+            <div class="card-header">Top films</div>
+            <div class="cine-table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
                         <tr>
-                            <td>@f.Titre</td>
-                            <td>@f.PlacesVendues</td>
-                            <td>@f.Recettes.ToString("N2")</td>
+                            <th>Film</th>
+                            <th class="text-end">Places</th>
+                            <th class="text-end">Recettes (MAD)</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in topFilms)
+                        {
+                            <tr>
+                                <td class="fw-medium">@f.Titre</td>
+                                <td class="text-end">@f.PlacesVendues</td>
+                                <td class="text-end fw-semibold">@f.Recettes.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

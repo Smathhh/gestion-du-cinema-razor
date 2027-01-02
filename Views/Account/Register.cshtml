@@ -1,0 +1,56 @@
+@model CineManager.Models.ViewModels.RegisterVm
+@{
+    ViewData["Title"] = "Inscription";
+}
+
+<div class="mx-auto" style="max-width: 480px;">
+    <div class="cine-page-header">
+        <div>
+            <h1 class="cine-page-title">Créer un compte</h1>
+            <p class="cine-page-subtitle">Rejoignez CineManager et recevez votre carte de fidélité (10 pts offerts).</p>
+        </div>
+    </div>
+
+    <div class="cine-card">
+        <form asp-action="Register" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="NomComplet" class="form-label"></label>
+                <input asp-for="NomComplet" class="form-control" style="height: 46px;" autocomplete="name" placeholder="Votre nom et prénom" />
+                <span asp-validation-for="NomComplet" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" style="height: 46px;" type="email" autocomplete="email" placeholder="nom@exemple.com" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" style="height: 46px;" type="password" autocomplete="new-password" />
+                <div class="form-text">8 caractères min., majuscule, minuscule, chiffre et symbole.</div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="ConfirmPassword" class="form-label"></label>
+                <input asp-for="ConfirmPassword" class="form-control" style="height: 46px;" type="password" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" style="height: 48px;">Créer mon compte</button>
+        </form>
+
+        <p class="text-center small text-muted mt-4 mb-0">
+            Déjà inscrit ?
+            <a asp-action="Login" class="fw-semibold">Se connecter</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

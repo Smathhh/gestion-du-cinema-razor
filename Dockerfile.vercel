@@ -1,0 +1,20 @@
+# ===== Stage 1 : Build =====
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY CineManager.csproj ./
+RUN dotnet restore CineManager.csproj
+
+COPY . ./
+RUN dotnet publish CineManager.csproj -c Release -o /app/publish /p:UseAppHost=false
+
+# ===== Stage 2 : Runtime =====
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish ./
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+EXPOSE 80
+
+# Vercel écoute sur le port 80 ou sur la variable d'environnement PORT
+CMD ["sh", "-c", "ASPNETCORE_URLS=http://0.0.0.0:${PORT:-80} exec dotnet CineManager.dll"]

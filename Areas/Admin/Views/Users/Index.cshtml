@@ -1,0 +1,56 @@
+@model List<(CineManager.Models.Entities.ApplicationUser user, IList<string> roles)>
+@using CineManager.Data
+@{
+    ViewData["Title"] = "Gestion des Utilisateurs";
+}
+
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Gestion des Utilisateurs</h1>
+        <p class="cine-page-subtitle">Attribution sécurisée des rôles (Client, Caissier, Administrateur).</p>
+    </div>
+</div>
+
+@if (TempData["Erreur"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="card overflow-hidden">
+    <div class="cine-table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Nom complet</th>
+                    <th>Email</th>
+                    <th>Rôle actuel</th>
+                    <th class="text-end">Modifier le rôle</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var roleActuel = item.roles.FirstOrDefault() ?? "Aucun";
+                    <tr>
+                        <td class="fw-medium">@item.user.NomComplet</td>
+                        <td>@item.user.Email</td>
+                        <td><span class="badge @(roleActuel == "Administrateur" ? "bg-dark" : (roleActuel == "Caissier" ? "bg-warning" : "bg-secondary"))">@roleActuel</span></td>
+                        <td class="text-end">
+                            <form asp-action="ChangerRole" method="post" class="d-inline-flex gap-2 align-items-center">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.user.Id" />
+                                <select name="role" class="form-select form-select-sm" style="width: auto;">
+                                    @foreach (var r in DbSeeder.Roles)
+                                    {
+                                        <option value="@r" selected="@(r == roleActuel ? "selected" : null)">@r</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-primary">Appliquer</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

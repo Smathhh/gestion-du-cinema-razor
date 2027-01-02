@@ -1,0 +1,72 @@
+@model List<CineManager.Models.Entities.Seance>
+@using CineManager.Models.Entities
+@{
+    ViewData["Title"] = "Gestion des Séances";
+}
+
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Gestion des Séances</h1>
+        <p class="cine-page-subtitle">Programmation des projections avec contrôle automatique des conflits horaires.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Programmer une séance</a>
+</div>
+
+@if (TempData["Erreur"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="card overflow-hidden">
+    <div class="cine-table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Début</th>
+                    <th>Fin (marge incluse)</th>
+                    <th>Film</th>
+                    <th>Salle</th>
+                    <th>Type</th>
+                    <th>Statut</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Aucune séance à venir.</td></tr>
+                }
+                else
+                {
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="cine-tabular fw-semibold">@s.DateHeureDebut.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="cine-tabular text-muted">@s.DateHeureFin.ToString("HH:mm")</td>
+                            <td class="fw-medium">@s.Film.Titre</td>
+                            <td>@s.Salle.Nom</td>
+                            <td>
+                                <span class="badge @(s.Type == TypeSeance.Evenement ? "bg-warning" : "bg-secondary")">@s.Type</span>
+                            </td>
+                            <td>
+                                <span class="badge @(s.EstAnnulee ? "bg-secondary" : "bg-success")">
+                                    @(s.EstAnnulee ? "Annulée" : "Active")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                @if (!s.EstAnnulee)
+                                {
+                                    <form asp-action="Annuler" asp-route-id="@s.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Annuler cette séance ?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

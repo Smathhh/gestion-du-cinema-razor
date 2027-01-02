@@ -1,4 +1,4 @@
-﻿@model CineManager.Models.ViewModels.FilmDetailsVm
+@model CineManager.Models.ViewModels.FilmDetailsVm
 @using System.Globalization
 
 @{
@@ -6,37 +6,36 @@
     var fr = new CultureInfo("fr-FR");
 }
 
-<div class="container py-4">
-    <div class="mb-3">
-        <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">
-            ← Retour au catalogue
-        </a>
-    </div>
+<div class="mb-3">
+    <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        ← Retour au catalogue
+    </a>
+</div>
 
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
+<div class="cine-detail-hero">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-4 col-lg-3">
             @if (!string.IsNullOrWhiteSpace(Model.Film.AfficheUrl))
             {
                 <img src="@Model.Film.AfficheUrl"
                      alt="@Model.Film.Titre"
-                     class="img-fluid rounded shadow-sm w-100"
-                     style="object-fit: cover; max-height: 520px;" />
+                     class="cine-detail-poster"
+                     onerror="this.onerror=null;this.src='/images/placeholder.svg';" />
             }
             else
             {
-                <div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted"
-                     style="height: 420px;">
-                    Aucune affiche
+                <div class="cine-poster-placeholder rounded" style="height: 360px;">
+                    <span>Aucune affiche</span>
                 </div>
             }
         </div>
 
-        <div class="col-md-8">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <h1 class="h2 mb-0">@Model.Film.Titre</h1>
+        <div class="col-md-8 col-lg-9">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h1 class="cine-page-title mb-0">@Model.Film.Titre</h1>
                 @if (!string.IsNullOrWhiteSpace(Model.Film.Classification))
                 {
-                    <span class="badge bg-dark">@Model.Film.Classification</span>
+                    <span class="badge bg-secondary">@Model.Film.Classification</span>
                 }
                 @if (Model.Film.EstALAffiche)
                 {
@@ -44,102 +43,153 @@
                 }
             </div>
 
-            <p class="text-muted mb-3">
+            <div class="d-flex flex-wrap gap-3 cine-detail-hero-meta mb-4">
                 @if (!string.IsNullOrWhiteSpace(Model.Film.Genre))
                 {
-                    <span><strong>Genre :</strong> @Model.Film.Genre</span>
+                    <span>Genre : <strong>@Model.Film.Genre</strong></span>
                 }
                 @if (!string.IsNullOrWhiteSpace(Model.Film.Realisateur))
                 {
-                    <span class="ms-3"><strong>Réalisateur :</strong> @Model.Film.Realisateur</span>
+                    <span>Réalisateur : <strong>@Model.Film.Realisateur</strong></span>
                 }
-                <span class="ms-3"><strong>Durée :</strong> @Model.Film.DureeMinutes min</span>
-            </p>
+                <span class="cine-tabular">Durée : <strong>@Model.Film.DureeMinutes min</strong></span>
+            </div>
 
-            <p class="lead fs-6">@Model.Film.Synopsis</p>
-        </div>
-    </div>
+            <p class="cine-detail-hero-synopsis mb-4">@Model.Film.Synopsis</p>
 
-    <hr />
-
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h2 class="h4 mb-0">Séances disponibles</h2>
-
-        <form method="get" asp-action="Details" asp-route-id="@Model.Film.Id" class="d-flex align-items-center gap-2">
-            <input type="date"
-                   name="date"
-                   value="@(Model.DateSelectionnee?.ToString("yyyy-MM-dd"))"
-                   class="form-control form-control-sm" />
-            <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
-            @if (Model.DateSelectionnee.HasValue)
+            @if (TempData["FavoriMessage"] is string favMsg)
             {
-                <a asp-action="Details" asp-route-id="@Model.Film.Id" class="btn btn-outline-secondary btn-sm">
-                    Tout voir
-                </a>
+                <div class="alert alert-success py-2 small mb-3">@favMsg</div>
             }
-        </form>
-    </div>
 
-    @if (Model.SeancesParJour.Count == 0)
-    {
-        <div class="alert alert-info">
-            Aucune séance programmée pour ce film@(Model.DateSelectionnee.HasValue ? " à cette date" : "").
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var estFav = ViewBag.EstFavori as bool? == true;
+                <form asp-controller="Client" asp-action="ToggleFavori" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="filmId" value="@Model.Film.Id" />
+                    <button type="submit" class="btn @(estFav ? "btn-danger" : "btn-outline-danger") btn-sm">
+                        @(estFav ? "Retirer des favoris" : "Ajouter aux favoris (alerte séances)")
+                    </button>
+                </form>
+            }
         </div>
-    }
-    else
-    {
-        @foreach (var groupe in Model.SeancesParJour)
+    </div>
+</div>
+
+<div class="cine-page-header mt-4">
+    <h2 class="h4 mb-0">Séances disponibles</h2>
+
+    <form method="get" asp-action="Details" asp-route-id="@Model.Film.Id" class="d-flex align-items-center gap-2">
+        <input type="date"
+               name="date"
+               value="@(Model.DateSelectionnee?.ToString("yyyy-MM-dd"))"
+               class="form-control form-control-sm" />
+        <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+        @if (Model.DateSelectionnee.HasValue)
         {
-            var dateJour = groupe.Key.ToDateTime(TimeOnly.MinValue);
+            <a asp-action="Details" asp-route-id="@Model.Film.Id" class="btn btn-outline-secondary btn-sm">
+                Tout voir
+            </a>
+        }
+    </form>
+</div>
 
-            <div class="card mb-4 shadow-sm">
-                <div class="card-header bg-light fw-semibold text-capitalize">
-                    @dateJour.ToString("dddd dd MMMM yyyy", fr)
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        @foreach (var seance in groupe.Value)
-                        {
-                            <div class="col-12 col-sm-6 col-lg-4">
-                                <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
-                                    <div>
-                                        <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <span class="fw-bold fs-5">
-                                                @seance.DateDebut.ToString("HH:mm")
-                                            </span>
-                                            @if (seance.EstEvenement)
-                                            {
-                                                <span class="badge bg-warning text-dark">Événement</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge bg-secondary">@seance.TypeSalle</span>
-                                            }
-                                        </div>
-                                        <div class="small text-muted mb-2">
-                                            Salle : <strong>@seance.SalleNom</strong>
-                                            @if (seance.DateFin > seance.DateDebut)
-                                            {
-                                                <span> • Fin @seance.DateFin.ToString("HH:mm")</span>
-                                            }
-                                        </div>
-                                        <div class="mb-3">
-                                            <strong>@seance.Prix.ToString("0.00") MAD</strong>
-                                        </div>
+@if (Model.SeancesParJour.Count == 0)
+{
+    <div class="cine-card text-center py-4 text-muted">
+        Aucune séance programmée pour ce film@(Model.DateSelectionnee.HasValue ? " à cette date" : "").
+    </div>
+}
+else
+{
+    @foreach (var groupe in Model.SeancesParJour)
+    {
+        var dateJour = groupe.Key.ToDateTime(TimeOnly.MinValue);
+
+        <div class="card mb-4">
+            <div class="card-header text-capitalize">
+                @dateJour.ToString("dddd dd MMMM yyyy", fr)
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    @foreach (var seance in groupe.Value)
+                    {
+                        <div class="col-12 col-sm-6 col-lg-4">
+                            <div class="cine-showtime-slot">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="cine-showtime-hour">@seance.DateDebut.ToString("HH:mm")</span>
+                                        @if (seance.EstEvenement)
+                                        {
+                                            <span class="badge bg-warning">Événement</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@seance.TypeSalle</span>
+                                        }
                                     </div>
-
-                                    <a asp-controller="Booking"
-                                       asp-action="SeatMap"
-                                       asp-route-seanceId="@seance.Id"
-                                       class="btn btn-primary btn-sm w-100">
-                                        Réserver
-                                    </a>
+                                    <div class="small text-muted mb-2">
+                                        Salle <strong class="text-dark">@seance.SalleNom</strong>
+                                        @if (seance.DateFin > seance.DateDebut)
+                                        {
+                                            <span class="cine-tabular"> · Fin @seance.DateFin.ToString("HH:mm")</span>
+                                        }
+                                    </div>
+                                    <div class="cine-price fw-bold mb-3">
+                                        @seance.Prix.ToString("0.00") MAD
+                                    </div>
                                 </div>
+
+                                <a asp-controller="Booking"
+                                   asp-action="SeatMap"
+                                   asp-route-seanceId="@seance.Id"
+                                   class="btn btn-primary btn-sm w-100">
+                                    Réserver
+                                </a>
                             </div>
-                        }
-                    </div>
+                        </div>
+                    }
                 </div>
             </div>
-        }
+        </div>
     }
-</div>
+}
+
+@if (ViewBag.FilmsSimilaires is List<CineManager.dtos.FilmCardDto> similaires && similaires.Count > 0)
+{
+    <section class="mt-5">
+        <div class="cine-page-header">
+            <h2 class="h4 mb-0 d-flex align-items-center gap-2">
+                <img src="~/images/ai-logo.svg" alt="IA" class="cine-ai-logo" />
+                <span>Films similaires suggérés par l'IA</span>
+            </h2>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
+            @foreach (var sim in similaires)
+            {
+                <div class="col">
+                    <article class="cine-poster-card">
+                        <div class="cine-poster-frame">
+                            @if (!string.IsNullOrWhiteSpace(sim.PosterUrl))
+                            {
+                                <img src="@sim.PosterUrl" alt="@sim.Title" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="cine-poster-placeholder"><span>@sim.Title</span></div>
+                            }
+                        </div>
+                        <div class="cine-poster-body">
+                            <h3 class="cine-poster-title">@sim.Title</h3>
+                            <p class="cine-poster-meta mb-3">@sim.Genre · @sim.DurationMinutes min</p>
+                            <a asp-controller="Films" asp-action="Details" asp-route-id="@sim.Id" class="btn btn-outline-primary btn-sm w-100 mt-auto">
+                                Voir les séances
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </section>
+}

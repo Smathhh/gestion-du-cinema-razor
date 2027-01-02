@@ -1,46 +1,57 @@
-﻿@{
+@{
     ViewData["Title"] = "Contrôle et validation des billets";
 }
 
-<h2>Contrôle des billets (QR / Référence / Nom)</h2>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Contrôle des billets</h1>
+        <p class="cine-page-subtitle">Validez un billet par QR code, référence ou recherche client.</p>
+    </div>
+</div>
 
 @Html.AntiForgeryToken()
 
-<div class="row g-3 mb-3">
-    <div class="col-md-6">
-        <label class="form-label">Référence ou scan QR</label>
-        <div class="input-group">
-            <input id="refInput" class="form-control" placeholder="Ex. BILLET-1024" />
-            <button id="btnValiderRef" class="btn btn-primary" type="button">Valider</button>
-            <button id="btnCamera" class="btn btn-outline-secondary" type="button">Caméra</button>
+<div class="cine-filter-bar">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label for="refInput" class="form-label">Référence ou scan QR</label>
+            <div class="input-group">
+                <input id="refInput" class="form-control cine-mono" placeholder="Ex. BILLET-1024" />
+                <button id="btnValiderRef" class="btn btn-primary" type="button">Valider</button>
+                <button id="btnCamera" class="btn btn-outline-secondary" type="button">Caméra</button>
+            </div>
+            <video id="qrVideo" class="mt-2 w-100 border rounded d-none" style="max-height:260px;"></video>
         </div>
-        <video id="qrVideo" class="mt-2 w-100 border d-none" style="max-height:260px;"></video>
-    </div>
 
-    <div class="col-md-6">
-        <label class="form-label">Recherche client par nom / e-mail</label>
-        <div class="input-group">
-            <input id="nomInput" class="form-control" placeholder="Nom ou e-mail" />
-            <button id="btnRecherche" class="btn btn-secondary" type="button">Rechercher</button>
+        <div class="col-md-6">
+            <label for="nomInput" class="form-label">Recherche client par nom / e-mail</label>
+            <div class="input-group">
+                <input id="nomInput" class="form-control" placeholder="Nom ou e-mail" />
+                <button id="btnRecherche" class="btn btn-outline-secondary" type="button">Rechercher</button>
+            </div>
         </div>
     </div>
 </div>
 
 <div id="resultatZone" class="alert d-none"></div>
 
-<table class="table table-bordered mt-3" id="resultatsTable">
-    <thead>
-        <tr>
-            <th>Référence</th>
-            <th>Client</th>
-            <th>Film</th>
-            <th>Séance</th>
-            <th>État</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody></tbody>
-</table>
+<div class="card overflow-hidden">
+    <div class="cine-table-responsive">
+        <table class="table table-hover align-middle" id="resultatsTable">
+            <thead>
+                <tr>
+                    <th>Référence</th>
+                    <th>Client</th>
+                    <th>Film</th>
+                    <th>Séance</th>
+                    <th>État</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
 
 @section Scripts {
     <script src="~/js/scan.js"></script>

@@ -1,8 +1,194 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@using CineManager.Models.Entities
+@using CineManager.Services.Interface
+@{
+    ViewData["Title"] = "Accueil";
+    var recs = ViewBag.Recommandations as List<RecommendedFilmDto> ?? new();
+    var films = ViewBag.FilmsALAffiche as List<Film> ?? new();
+    var events = ViewBag.Evenements as List<Seance> ?? new();
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>z
+<!-- Hero Cinéma -->
+<section class="cine-hero mb-5">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-7">
+            <h1 class="cine-hero-title">Réservez vos places au meilleur siège.</h1>
+            <p class="cine-hero-lead">
+                Consultez les films à l'affiche, choisissez vos places sur le plan interactif en temps réel et profitez de nos recommandations IA personnalisées.
+            </p>
+            <form method="get" asp-controller="Films" asp-action="Index" class="cine-hero-search mb-4">
+                <input type="text" name="Keyword" class="form-control" placeholder="Rechercher un film, un réalisateur..." />
+                <button type="submit" class="btn btn-primary">Rechercher</button>
+            </form>
+            <div class="cine-hero-stats" style="max-width: 520px;">
+                <div class="cine-hero-stat">
+                    <span class="cine-hero-stat-val">@ViewBag.NbFilms</span>
+                    <span class="cine-hero-stat-lbl">Films à l'affiche</span>
+                </div>
+                <div class="cine-hero-stat">
+                    <span class="cine-hero-stat-val">@ViewBag.NbSeances</span>
+                    <span class="cine-hero-stat-lbl">Séances</span>
+                </div>
+                <div class="cine-hero-stat">
+                    <span class="cine-hero-stat-val">@ViewBag.NbSalles</span>
+                    <span class="cine-hero-stat-lbl">Salles 2D/3D/VIP</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            @if (films.Count >= 3)
+            {
+                <div class="cine-hero-posters" aria-hidden="true">
+                    <div class="cine-hero-poster-card cine-hero-poster-1">
+                        <img src="@(string.IsNullOrWhiteSpace(films[1].AfficheUrl) ? "/images/placeholder.svg" : films[1].AfficheUrl)"
+                             alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg';" />
+                    </div>
+                    <div class="cine-hero-poster-card cine-hero-poster-2">
+                        <img src="@(string.IsNullOrWhiteSpace(films[0].AfficheUrl) ? "/images/placeholder.svg" : films[0].AfficheUrl)"
+                             alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg';" />
+                    </div>
+                    <div class="cine-hero-poster-card cine-hero-poster-3">
+                        <img src="@(string.IsNullOrWhiteSpace(films[2].AfficheUrl) ? "/images/placeholder.svg" : films[2].AfficheUrl)"
+                             alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg';" />
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Recommandations IA (BF26) -->
+@if (recs.Count > 0)
+{
+    <section class="mb-5">
+        <div class="cine-page-header">
+            <div>
+                <h2 class="cine-page-title h4 d-flex align-items-center gap-2">
+                    <img src="~/images/ai-logo.svg" alt="IA" class="cine-ai-logo" />
+                    <span>Recommandé pour vous par l'IA</span>
+                </h2>
+                <p class="cine-page-subtitle">Suggestions personnalisées selon vos favoris, votre historique et les tendances.</p>
+            </div>
+            <a asp-controller="Films" asp-action="Index" class="btn btn-outline-primary btn-sm">Tout le catalogue</a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach (var item in recs)
+            {
+                <div class="col">
+                    <article class="cine-poster-card">
+                        <div class="cine-poster-frame">
+                            @if (!string.IsNullOrWhiteSpace(item.Film.PosterUrl))
+                            {
+                                <img src="@item.Film.PosterUrl" alt="@item.Film.Title" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="cine-poster-placeholder"><span>@item.Film.Title</span></div>
+                            }
+                        </div>
+                        <div class="cine-poster-body">
+                            <span class="cine-ai-reason mb-2">@item.Raison</span>
+                            <h3 class="cine-poster-title">@item.Film.Title</h3>
+                            <p class="cine-poster-meta">@item.Film.Genre · @item.Film.DurationMinutes min</p>
+                            <a asp-controller="Films" asp-action="Details" asp-route-id="@item.Film.Id"
+                               class="btn btn-primary btn-sm w-100 mt-auto">
+                                Voir les séances
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<!-- Séances Événements & Fidélité (BF25 & BF23) -->
+<section class="row g-4 mb-5">
+    <div class="col-lg-7">
+        <div class="cine-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Séances Événements &amp; Avant-premières</h2>
+                <span class="badge bg-warning">Membres Fidélité</span>
+            </div>
+            @if (events.Count == 0)
+            {
+                <p class="text-muted small mb-0">Aucune avant-première programmée actuellement.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var ev in events)
+                    {
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border rounded bg-light">
+                            <div>
+                                <div class="fw-semibold">@ev.Film.Titre</div>
+                                <div class="small text-muted cine-tabular">@ev.DateHeureDebut.ToString("dddd dd MMM à HH:mm") · @ev.Salle.Nom</div>
+                            </div>
+                            <a asp-controller="Booking" asp-action="SeatMap" asp-route-seanceId="@ev.Id" class="btn btn-sm btn-outline-primary">Réserver</a>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="cine-loyalty-promo h-100">
+            <h2 class="h5 mb-2 text-white">Carte de Fidélité CineManager</h2>
+            <p class="small text-white-50 mb-3">
+                Cumulez <strong>1 point par 10 MAD</strong> dépensés, évoluez de <strong>Bronze</strong> à <strong>Or</strong> et profitez d'une place offerte tous les 50 points.
+            </p>
+            <ul class="small text-white-50 ps-3 mb-4">
+                <li>Annulation gratuite avant la séance</li>
+                <li>Accès exclusif aux avant-premières</li>
+                <li>10 points de bienvenue à l'inscription</li>
+            </ul>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Client" asp-action="Profile" class="btn btn-primary btn-sm">Ouvrir mon espace fidélité</a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm">Créer un compte gratuitement</a>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- À l'affiche -->
+@if (films.Count > 0)
+{
+    <section>
+        <div class="cine-page-header">
+            <h2 class="cine-page-title h4">À l'affiche en ce moment</h2>
+            <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">Voir tous les films</a>
+        </div>
+
+        <div class="row row-cols-2 row-cols-md-4 g-4">
+            @foreach (var f in films.Take(4))
+            {
+                <div class="col">
+                    <article class="cine-poster-card">
+                        <div class="cine-poster-frame">
+                            @if (!string.IsNullOrWhiteSpace(f.AfficheUrl))
+                            {
+                                <img src="@f.AfficheUrl" alt="@f.Titre" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="cine-poster-placeholder"><span>@f.Titre</span></div>
+                            }
+                        </div>
+                        <div class="cine-poster-body">
+                            <h3 class="cine-poster-title">@f.Titre</h3>
+                            <p class="cine-poster-meta mb-3">@f.Genre · @f.DureeMinutes min</p>
+                            <a asp-controller="Films" asp-action="Details" asp-route-id="@f.Id" class="btn btn-outline-primary btn-sm w-100 mt-auto">
+                                Réserver
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </section>
+}

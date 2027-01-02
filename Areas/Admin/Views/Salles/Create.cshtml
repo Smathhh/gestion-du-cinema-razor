@@ -1,0 +1,65 @@
+@model CineManager.Models.Entities.Salle
+@using CineManager.Models.Entities
+@{
+    ViewData["Title"] = "Nouvelle Salle";
+}
+
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Nouvelle Salle</h1>
+        <p class="cine-page-subtitle">Les sièges seront générés automatiquement selon les dimensions.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Retour</a>
+</div>
+
+<div class="cine-card" style="max-width: 560px;">
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="Nom" class="form-label">Nom de la salle</label>
+            <input asp-for="Nom" class="form-control" placeholder="Ex. Salle 3" required />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Type" class="form-label">Type de salle</label>
+            <select asp-for="Type" asp-items="Html.GetEnumSelectList<TypeSalle>()" class="form-select"></select>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-6">
+                <label asp-for="NombreRangees" class="form-label">Rangées (1–26)</label>
+                <input asp-for="NombreRangees" id="nbRangees" type="number" min="1" max="26" class="form-control cine-tabular" value="6" />
+            </div>
+            <div class="col-6">
+                <label asp-for="SiegesParRangee" class="form-label">Sièges / rangée (1–40)</label>
+                <input asp-for="SiegesParRangee" id="nbSieges" type="number" min="1" max="40" class="form-control cine-tabular" value="10" />
+            </div>
+        </div>
+
+        <div class="p-3 bg-light border rounded mb-4 small cine-tabular">
+            Capacité totale estimée : <strong id="capacitePreview">60</strong> places
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Créer la salle</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const r = document.getElementById('nbRangees');
+            const s = document.getElementById('nbSieges');
+            const out = document.getElementById('capacitePreview');
+            function calc() {
+                out.textContent = Math.max(0, parseInt(r.value || '0', 10)) * Math.max(0, parseInt(s.value || '0', 10));
+            }
+            r.addEventListener('input', calc);
+            s.addEventListener('input', calc);
+        })();
+    </script>
+}

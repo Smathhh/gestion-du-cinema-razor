@@ -1,10 +1,11 @@
-﻿namespace CineManager.dtos;
+namespace CineManager.dtos;
 
 public sealed class CheckoutRequestDto
 {
     public int SeanceId { get; set; }
     public List<int> SiegeIds { get; set; } = [];
     public string? CodePromo { get; set; }
+    public string? CodeBonCadeau { get; set; }
 }
 
 public sealed class BookingConfirmationDto

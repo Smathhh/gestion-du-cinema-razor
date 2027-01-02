@@ -1,35 +1,48 @@
-@using Microsoft.AspNetCore.Identity
+﻿@using Microsoft.AspNetCore.Identity
 @using CineManager.Models.Entities
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var isLoginPage = string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase)
+                   && string.Equals(currentAction, "Login", StringComparison.OrdinalIgnoreCase);
+}
 
-<ul class="navbar-nav">
+<ul class="navbar-nav align-items-lg-center gap-1 mt-2 mt-lg-0">
     @if (SignInManager.IsSignedIn(User))
     {
         var currentUser = await UserManager.GetUserAsync(User);
         var displayName = !string.IsNullOrWhiteSpace(currentUser?.NomComplet)
-        ? currentUser.NomComplet
-        : User.Identity?.Name;
+            ? currentUser.NomComplet
+            : User.Identity?.Name;
 
         <li class="nav-item">
-            <a class="nav-link text-light" asp-area="" asp-controller="Client" asp-action="Profile" title="Mon profil">
+            <a class="nav-link cine-nav-user" asp-area="" asp-controller="Client" asp-action="Profile" title="Mon profil">
                 Bonjour, @displayName
             </a>
         </li>
         <li class="nav-item">
             <form class="form-inline" asp-area="" asp-controller="Account" asp-action="Logout" method="post">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="nav-link btn btn-link text-light border-0">D�connexion</button>
+                <button type="submit" class="nav-link btn btn-link border-0">Déconnexion</button>
             </form>
         </li>
     }
     else
     {
         <li class="nav-item">
-            <a class="nav-link text-light" asp-area="" asp-controller="Account" asp-action="Register">Inscription</a>
+            <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Register">Inscription</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link text-light" asp-area="" asp-controller="Account" asp-action="Login">Connexion</a>
+            @if (isLoginPage)
+            {
+                <a class="nav-link active" aria-current="page" asp-area="" asp-controller="Account" asp-action="Login">Connexion</a>
+            }
+            else
+            {
+                <a class="nav-link cine-nav-cta" asp-area="" asp-controller="Account" asp-action="Login">Connexion</a>
+            }
         </li>
     }
 </ul>

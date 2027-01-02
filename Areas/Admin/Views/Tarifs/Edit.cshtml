@@ -1,34 +1,44 @@
-﻿@model CineManager.Models.Entities.Tarif
+@model CineManager.Models.Entities.Tarif
 @using CineManager.Models.Entities
 @{
     ViewData["Title"] = "Modifier le tarif";
 }
 
-<h2>Modifier le tarif</h2>
-
-<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <input type="hidden" asp-for="Id" />
-
-    <div class="mb-3">
-        <label asp-for="TypeSalle" class="form-label">Type de salle</label>
-        <select asp-for="TypeSalle" asp-items="Html.GetEnumSelectList<TypeSalle>()" class="form-select"></select>
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Modifier le tarif</h1>
+        <p class="cine-page-subtitle">Mettez à jour le montant ou la catégorie tarifaire.</p>
     </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Retour aux tarifs</a>
+</div>
 
-    <div class="mb-3">
-        <label asp-for="TypeSeance" class="form-label">Type de séance</label>
-        <select asp-for="TypeSeance" asp-items="Html.GetEnumSelectList<TypeSeance>()" class="form-select"></select>
-    </div>
+<div class="cine-card" style="max-width: 560px;">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <input type="hidden" asp-for="Id" />
 
-    <div class="mb-3">
-        <label asp-for="Prix" class="form-label">Prix (MAD)</label>
-        <input asp-for="Prix" class="form-control" />
-        <span asp-validation-for="Prix" class="text-danger"></span>
-    </div>
+        <div class="mb-3">
+            <label asp-for="TypeSalle" class="form-label">Type de salle</label>
+            <select asp-for="TypeSalle" asp-items="Html.GetEnumSelectList<TypeSalle>()" class="form-select"></select>
+        </div>
 
-    <button class="btn btn-primary">Enregistrer</button>
-    <a asp-action="Index" class="btn btn-secondary">Annuler</a>
-</form>
+        <div class="mb-3">
+            <label asp-for="TypeSeance" class="form-label">Type de séance</label>
+            <select asp-for="TypeSeance" asp-items="Html.GetEnumSelectList<TypeSeance>()" class="form-select"></select>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="Prix" class="form-label">Prix (MAD)</label>
+            <input asp-for="Prix" class="form-control cine-tabular" />
+            <span asp-validation-for="Prix" class="text-danger small"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary">Enregistrer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

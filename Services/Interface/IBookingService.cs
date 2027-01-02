@@ -1,4 +1,4 @@
-﻿using CineManager.dtos;
+using CineManager.dtos;
 
 namespace CineManager.Services.Interface;
 
@@ -18,7 +18,8 @@ public interface IBookingService
         string? userId,
         string? codePromo = null,
         bool venteGuichet = false,
-        string? caissierId = null);
+        string? caissierId = null,
+        string? codeBonCadeau = null);
 
     Task<BookingConfirmationDto?> GetConfirmationAsync(int reservationId, string? userId, bool isStaff = false);
 }

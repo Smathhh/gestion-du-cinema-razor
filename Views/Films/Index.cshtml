@@ -1,224 +1,223 @@
-﻿@using CineManager.Models.ViewModels
+@using CineManager.Models.ViewModels
 @model CatalogueVm
 
 @{
     ViewData["Title"] = "Catalogue des films";
 }
 
-<div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-        <div>
-            <h1 class="h3 mb-1">Catalogue des films</h1>
-            <p class="text-muted mb-0">
-                @Model.TotalCount film@(Model.TotalCount > 1 ? "s" : "") trouvé@(Model.TotalCount > 1 ? "s" : "")
-            </p>
-        </div>
-        @if (!string.IsNullOrWhiteSpace(Model.Filter.Keyword)
-                || !string.IsNullOrWhiteSpace(Model.Filter.Genre)
-                || !string.IsNullOrWhiteSpace(Model.Filter.AgeRating)
-                || !string.IsNullOrWhiteSpace(Model.Filter.Director)
-                || Model.Filter.OnlyNowShowing.HasValue)
-        {
-            <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">
-                Réinitialiser les filtres
-            </a>
-        }
+<div class="cine-page-header">
+    <div>
+        <h1 class="cine-page-title">Catalogue des films</h1>
+        <p class="cine-page-subtitle cine-tabular">
+            @Model.TotalCount film@(Model.TotalCount > 1 ? "s" : "") trouvé@(Model.TotalCount > 1 ? "s" : "")
+        </p>
     </div>
-
-    <!-- Formulaire de recherche et filtres -->
-    <form method="get" asp-controller="Films" asp-action="Index" class="card card-body shadow-sm mb-4">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-6 col-lg-3">
-                <label asp-for="Filter.Keyword" class="form-label">Mot-clé</label>
-                <input type="text"
-                       name="Keyword"
-                       value="@Model.Filter.Keyword"
-                       class="form-control"
-                       placeholder="Titre ou réalisateur..." />
-            </div>
-
-            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
-                <label class="form-label" for="filter-genre">Genre</label>
-                <select id="filter-genre" name="Genre" class="form-select">
-                    <option value="">Tous les genres</option>
-                    @foreach (var item in Model.Genres)
-                    {
-                        <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
-                <label class="form-label" for="filter-age">Classification</label>
-                <select id="filter-age" name="AgeRating" class="form-select">
-                    <option value="">Toutes</option>
-                    @foreach (var item in Model.ClassificationsAge)
-                    {
-                        <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                <label class="form-label" for="filter-director">Réalisateur</label>
-                <select id="filter-director" name="Director" class="form-select">
-                    <option value="">Tous les réalisateurs</option>
-                    @foreach (var item in Model.Realisateurs)
-                    {
-                        <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-12 col-sm-6 col-md-4 col-lg-2 d-grid">
-                <button type="submit" class="btn btn-primary">
-                    Filtrer
-                </button>
-            </div>
-
-            <div class="col-12">
-                <div class="form-check">
-                    <input class="form-check-input"
-                           type="checkbox"
-                           id="filter-now-showing"
-                           name="OnlyNowShowing"
-                           value="true"
-                           checked="@(Model.Filter.OnlyNowShowing == true ? "checked" : null)" />
-                    <label class="form-check-label" for="filter-now-showing">
-                        Uniquement les films à l'affiche
-                    </label>
-                </div>
-            </div>
-        </div>
-    </form>
-
-    <!-- Grille responsive des cartes films -->
-    @if (Model.Films.Count == 0)
+    @if (!string.IsNullOrWhiteSpace(Model.Filter.Keyword)
+            || !string.IsNullOrWhiteSpace(Model.Filter.Genre)
+            || !string.IsNullOrWhiteSpace(Model.Filter.AgeRating)
+            || !string.IsNullOrWhiteSpace(Model.Filter.Director)
+            || Model.Filter.OnlyNowShowing.HasValue)
     {
-        <div class="alert alert-info text-center py-4">
-            Aucun film ne correspond aux critères sélectionnés.
-        </div>
+        <a asp-controller="Films" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            Réinitialiser les filtres
+        </a>
     }
-    else
-    {
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-            @foreach (var film in Model.Films)
-            {
-                <div class="col">
-                    <div class="card h-100 shadow-sm">
+</div>
+
+<form method="get" asp-controller="Films" asp-action="Index" class="cine-filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-6 col-lg-3">
+            <label asp-for="Filter.Keyword" class="form-label">Mot-clé</label>
+            <input type="text"
+                   name="Keyword"
+                   value="@Model.Filter.Keyword"
+                   class="form-control"
+                   placeholder="Titre ou réalisateur..." />
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+            <label class="form-label" for="filter-genre">Genre</label>
+            <select id="filter-genre" name="Genre" class="form-select">
+                <option value="">Tous les genres</option>
+                @foreach (var item in Model.Genres)
+                {
+                    <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+            <label class="form-label" for="filter-age">Classification</label>
+            <select id="filter-age" name="AgeRating" class="form-select">
+                <option value="">Toutes</option>
+                @foreach (var item in Model.ClassificationsAge)
+                {
+                    <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+            <label class="form-label" for="filter-director">Réalisateur</label>
+            <select id="filter-director" name="Director" class="form-select">
+                <option value="">Tous les réalisateurs</option>
+                @foreach (var item in Model.Realisateurs)
+                {
+                    <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4 col-lg-2 d-grid">
+            <button type="submit" class="btn btn-primary">
+                Filtrer
+            </button>
+        </div>
+
+        <div class="col-12 pt-1">
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       id="filter-now-showing"
+                       name="OnlyNowShowing"
+                       value="true"
+                       checked="@(Model.Filter.OnlyNowShowing == true ? "checked" : null)" />
+                <label class="form-check-label small" for="filter-now-showing">
+                    Uniquement les films à l'affiche
+                </label>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Films.Count == 0)
+{
+    <div class="cine-card text-center py-5">
+        <p class="mb-2 fw-semibold">Aucun film ne correspond aux critères sélectionnés.</p>
+        <p class="text-muted small mb-3">Essayez de modifier ou réinitialiser vos filtres de recherche.</p>
+        <a asp-controller="Films" asp-action="Index" class="btn btn-outline-primary btn-sm">Afficher tout le catalogue</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        @foreach (var film in Model.Films)
+        {
+            <div class="col">
+                <article class="cine-poster-card">
+                    <div class="cine-poster-frame">
+                        @if (film.EstALAffiche)
+                        {
+                            <span class="cine-poster-badge">À l'affiche</span>
+                        }
                         @if (!string.IsNullOrWhiteSpace(film.AfficheUrl))
                         {
-                            <img src="@film.AfficheUrl"
-                                 class="card-img-top"
-                                 alt="@film.Titre"
-                                 style="height: 280px; object-fit: cover;" />
+                            <img src="@film.AfficheUrl" alt="@film.Titre" loading="lazy"
+                                 onerror="this.onerror=null;this.src='/images/placeholder.svg';" />
                         }
                         else
                         {
-                            <div class="bg-light d-flex align-items-center justify-content-center text-muted"
-                                 style="height: 280px;">
+                            <div class="cine-poster-placeholder">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                                    <circle cx="8" cy="10" r="2" />
+                                    <path d="M22 15l-5-5L5 20" />
+                                </svg>
                                 <span>Pas d'affiche</span>
                             </div>
                         }
-
-                        <div class="card-body d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                                <h2 class="h6 card-title mb-0">@film.Titre</h2>
-                                @if (film.EstALAffiche)
-                                {
-                                    <span class="badge bg-success">À l'affiche</span>
-                                }
-                            </div>
-
-                            <p class="text-muted small mb-2">
-                                @if (!string.IsNullOrWhiteSpace(film.Genre))
-                                {
-                                    <span>@film.Genre</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(film.Genre) && !string.IsNullOrWhiteSpace(film.ClassificationAge))
-                                {
-                                    <span> • </span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(film.ClassificationAge))
-                                {
-                                    <span class="badge bg-secondary">@film.ClassificationAge</span>
-                                }
-                            </p>
-
-                            @if (!string.IsNullOrWhiteSpace(film.Realisateur))
-                            {
-                                <p class="card-text small mb-1">
-                                    <strong>Réalisateur :</strong> @film.Realisateur
-                                </p>
-                            }
-
-                            <p class="card-text small text-muted mt-auto mb-3">
-                                Durée : @film.DureeMinutes min
-                            </p>
-
-                            <a asp-controller="Films"
-                               asp-action="Details"
-                               asp-route-id="@film.Id"
-                               class="btn btn-outline-primary btn-sm w-100">
-                                Voir les séances
-                            </a>
-                        </div>
                     </div>
-                </div>
-            }
-        </div>
-    }
 
-    <!-- Pagination conservant les filtres actifs -->
-    @if (Model.TotalPages > 1)
-    {
-        <nav aria-label="Pagination du catalogue" class="mt-4">
-            <ul class="pagination justify-content-center flex-wrap">
-                <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
-                    <a class="page-link"
-                       asp-controller="Films"
-                       asp-action="Index"
-                       asp-route-page="@(Model.Page - 1)"
-                       asp-route-Keyword="@Model.Filter.Keyword"
-                       asp-route-Genre="@Model.Filter.Genre"
-                       asp-route-AgeRating="@Model.Filter.AgeRating"
-                       asp-route-Director="@Model.Filter.Director"
-                       asp-route-OnlyNowShowing="@Model.Filter.OnlyNowShowing">
-                        Précédent
-                    </a>
-                </li>
+                    <div class="cine-poster-body">
+                        <h2 class="cine-poster-title">@film.Titre</h2>
 
-                @for (var i = 1; i <= Model.TotalPages; i++)
-                {
-                    <li class="page-item @(i == Model.Page ? "active" : "")">
-                        <a class="page-link"
-                           asp-controller="Films"
-                           asp-action="Index"
-                           asp-route-page="@i"
-                           asp-route-Keyword="@Model.Filter.Keyword"
-                           asp-route-Genre="@Model.Filter.Genre"
-                           asp-route-AgeRating="@Model.Filter.AgeRating"
-                           asp-route-Director="@Model.Filter.Director"
-                           asp-route-OnlyNowShowing="@Model.Filter.OnlyNowShowing">
-                            @i
+                        <p class="cine-poster-meta">
+                            @if (!string.IsNullOrWhiteSpace(film.Genre))
+                            {
+                                <span>@film.Genre</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(film.Genre) && !string.IsNullOrWhiteSpace(film.ClassificationAge))
+                            {
+                                <span> · </span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(film.ClassificationAge))
+                            {
+                                <span class="badge bg-secondary">@film.ClassificationAge</span>
+                            }
+                        </p>
+
+                        @if (!string.IsNullOrWhiteSpace(film.Realisateur))
+                        {
+                            <p class="small text-muted mt-2 mb-0">
+                                Réal. <span class="text-dark fw-medium">@film.Realisateur</span>
+                            </p>
+                        }
+
+                        <p class="small text-muted cine-tabular mt-auto pt-2 mb-3">
+                            @film.DureeMinutes min
+                        </p>
+
+                        <a asp-controller="Films"
+                           asp-action="Details"
+                           asp-route-id="@film.Id"
+                           class="btn btn-outline-primary btn-sm w-100">
+                            Voir les séances
                         </a>
-                    </li>
-                }
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}
 
-                <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pagination du catalogue" class="mt-4">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                <a class="page-link"
+                   asp-controller="Films"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page - 1)"
+                   asp-route-Keyword="@Model.Filter.Keyword"
+                   asp-route-Genre="@Model.Filter.Genre"
+                   asp-route-AgeRating="@Model.Filter.AgeRating"
+                   asp-route-Director="@Model.Filter.Director"
+                   asp-route-OnlyNowShowing="@Model.Filter.OnlyNowShowing">
+                    Précédent
+                </a>
+            </li>
+
+            @for (var i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")">
                     <a class="page-link"
                        asp-controller="Films"
                        asp-action="Index"
-                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-page="@i"
                        asp-route-Keyword="@Model.Filter.Keyword"
                        asp-route-Genre="@Model.Filter.Genre"
                        asp-route-AgeRating="@Model.Filter.AgeRating"
                        asp-route-Director="@Model.Filter.Director"
                        asp-route-OnlyNowShowing="@Model.Filter.OnlyNowShowing">
-                        Suivant
+                        @i
                     </a>
                 </li>
-            </ul>
-        </nav>
-    }
-</div>
+            }
+
+            <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                <a class="page-link"
+                   asp-controller="Films"
+                   asp-action="Index"
+                   asp-route-page="@(Model.Page + 1)"
+                   asp-route-Keyword="@Model.Filter.Keyword"
+                   asp-route-Genre="@Model.Filter.Genre"
+                   asp-route-AgeRating="@Model.Filter.AgeRating"
+                   asp-route-Director="@Model.Filter.Director"
+                   asp-route-OnlyNowShowing="@Model.Filter.OnlyNowShowing">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+}
