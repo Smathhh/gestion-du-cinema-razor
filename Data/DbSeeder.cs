@@ -1,6 +1,8 @@
 using CineManager.Models.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CineManager.Data;
 
@@ -14,9 +16,35 @@ public static class DbSeeder
         var logger = sp.GetService<ILoggerFactory>()?.CreateLogger("DbSeeder");
 
         if (db.Database.IsNpgsql())
-            await db.Database.EnsureCreatedAsync();
+        {
+            var tablesExist = false;
+            try
+            {
+                await db.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"Films\" LIMIT 1");
+                tablesExist = true;
+            }
+            catch
+            {
+                tablesExist = false;
+            }
+
+            if (!tablesExist)
+            {
+                var creator = db.Database.GetService<IRelationalDatabaseCreator>();
+                try
+                {
+                    await creator.CreateTablesAsync();
+                }
+                catch (Npgsql.PostgresException ex) when (ex.SqlState == "42P07")
+                {
+                    // Tables already created concurrently by another serverless instance
+                }
+            }
+        }
         else
+        {
             await db.Database.MigrateAsync();
+        }
 
         // 1) Rôles
         var roleMgr = sp.GetRequiredService<RoleManager<IdentityRole>>();
