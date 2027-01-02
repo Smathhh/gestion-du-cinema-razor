@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>@ViewData["Title"] - CineManager</title>
     <link rel="icon" type="image/svg+xml" href="~/images/cinemanager-logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -109,7 +109,7 @@
             <a asp-area="" asp-controller="Home" asp-action="Privacy">Confidentialité</a>
         </div>
     </footer>
-    <div id="cinebot-widget-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050;"></div>
+    <div id="cinebot-widget-container" class="cinebot-root position-fixed bottom-0 end-0" style="z-index: 1050;"></div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

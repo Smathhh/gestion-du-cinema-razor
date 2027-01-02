@@ -544,6 +544,7 @@
 @media (max-width: 991.98px) {
     .booking-split {
         flex-direction: column;
+        min-height: auto;
     }
 
     .booking-sidebar {
@@ -553,21 +554,98 @@
         border-bottom: 1px solid #1e293b;
     }
 
+    .booking-sidebar-hero {
+        min-height: auto;
+        padding: 1rem 1rem 1.15rem;
+    }
+
+    .booking-sidebar-brand img {
+        width: 34px;
+        height: 34px;
+        margin-bottom: 0.5rem;
+    }
+
+    .booking-film-title {
+        font-size: 1.1rem;
+    }
+
+    .booking-film-venue {
+        margin-bottom: 0.65rem;
+    }
+
     .booking-meta-list {
         flex-direction: row;
         flex-wrap: wrap;
     }
 
     .booking-meta-row {
-        flex: 1 1 33%;
+        flex: 1 1 50%;
+        padding: 0.65rem 1rem;
         border-right: 1px solid #1e293b;
     }
 
+    .booking-checkout-dock {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1040;
+        margin-top: 0;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+        box-shadow: 0 -8px 24px rgba(11, 17, 32, 0.35);
+    }
+
     .booking-stage {
-        padding: 1rem 1rem 1.5rem;
+        padding: 1rem 0.9rem 11.5rem;
     }
 
     .booking-auditorium-box {
         padding: 1.25rem 0.75rem;
+        gap: 1.25rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .booking-meta-row {
+        flex: 1 1 100%;
+        border-right: none;
+    }
+
+    .booking-row {
+        gap: 0.4rem;
+    }
+
+    .booking-aisle {
+        width: 14px;
+    }
+
+    .cine-seat {
+        width: 30px;
+        height: 28px;
+    }
+
+    .cine-seat-icon {
+        width: 28px;
+        height: 26px;
+    }
+
+    .booking-total-row {
+        margin: 0.45rem 0 0.6rem;
+        padding-top: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .booking-total-row strong {
+        font-size: 1.1rem;
+    }
+
+    .booking-submit-btn {
+        height: 42px;
+        font-size: 0.9rem;
+    }
+
+    .booking-legend {
+        gap: 0.75rem;
+        font-size: 0.78rem;
     }
 }

@@ -80,11 +80,11 @@
 <div class="cine-page-header mt-4">
     <h2 class="h4 mb-0">Séances disponibles</h2>
 
-    <form method="get" asp-action="Details" asp-route-id="@Model.Film.Id" class="d-flex align-items-center gap-2">
+    <form method="get" asp-action="Details" asp-route-id="@Model.Film.Id" class="d-flex flex-wrap align-items-center gap-2 w-100 w-sm-auto">
         <input type="date"
                name="date"
                value="@(Model.DateSelectionnee?.ToString("yyyy-MM-dd"))"
-               class="form-control form-control-sm" />
+               class="form-control form-control-sm flex-grow-1" style="min-width: 150px;" />
         <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
         @if (Model.DateSelectionnee.HasValue)
         {

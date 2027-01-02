@@ -27,16 +27,16 @@
 
 <form method="get" class="cine-filter-bar">
     <div class="row g-2 align-items-end">
-        <div class="col-auto">
+        <div class="col-12 col-sm-auto">
             <label for="dashboard-debut" class="form-label">Du</label>
             <input id="dashboard-debut" type="date" name="debut" value="@ViewBag.Debut" class="form-control" />
         </div>
-        <div class="col-auto">
+        <div class="col-12 col-sm-auto">
             <label for="dashboard-fin" class="form-label">Au</label>
             <input id="dashboard-fin" type="date" name="fin" value="@ViewBag.Fin" class="form-control" />
         </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Filtrer</button>
+        <div class="col-12 col-sm-auto">
+            <button type="submit" class="btn btn-primary w-100 w-sm-auto">Filtrer</button>
         </div>
     </div>
 </form>
@@ -71,12 +71,16 @@
 <div class="row g-4 mb-4">
     <div class="col-md-6">
         <div class="cine-card">
-            <canvas id="chartFrequentation"></canvas>
+            <div class="cine-chart-box">
+                <canvas id="chartFrequentation"></canvas>
+            </div>
         </div>
     </div>
     <div class="col-md-6">
         <div class="cine-card">
-            <canvas id="chartRecettes"></canvas>
+            <div class="cine-chart-box">
+                <canvas id="chartRecettes"></canvas>
+            </div>
         </div>
     </div>
 </div>
@@ -84,7 +88,9 @@
 <div class="row g-4">
     <div class="col-md-6">
         <div class="cine-card h-100">
-            <canvas id="chartOccupation"></canvas>
+            <div class="cine-chart-box">
+                <canvas id="chartOccupation"></canvas>
+            </div>
         </div>
     </div>
     <div class="col-md-6">

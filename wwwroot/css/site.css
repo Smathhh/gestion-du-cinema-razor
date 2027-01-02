@@ -73,6 +73,7 @@ html {
     position: relative;
     min-height: 100%;
     scroll-behavior: smooth;
+    overflow-x: clip;
 }
 
 @media (min-width: 768px) {
@@ -87,6 +88,7 @@ body {
     color: var(--cine-ink);
     margin: 0;
     min-height: 100vh;
+    overflow-x: clip;
     display: flex;
     flex-direction: column;
     -webkit-font-smoothing: antialiased;
@@ -1275,4 +1277,162 @@ a {
 
 .cinebot-send:hover {
     background-color: var(--cine-primary-hover);
+}
+
+/* ===== Global Responsive System ===== */
+.cine-chart-box {
+    position: relative;
+    width: 100%;
+}
+
+.cinebot-root {
+    padding: 1rem;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+/* Touch & Tablet (<= 991.98px) */
+@media (max-width: 991.98px) {
+    .cine-main {
+        padding-top: 1rem;
+        padding-bottom: 5.5rem;
+    }
+
+    .cine-navbar .navbar-collapse {
+        padding-top: 0.75rem;
+        padding-bottom: 0.5rem;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+        margin-top: 0.65rem;
+    }
+
+    .cine-navbar .nav-link {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0.55rem 0.75rem !important;
+    }
+
+    .cine-navbar .cine-nav-cta {
+        justify-content: center;
+        margin-top: 0.35rem;
+        width: 100%;
+    }
+
+    .cine-navbar .dropdown-menu.cine-dropdown {
+        background-color: rgba(22, 32, 51, 0.96);
+        box-shadow: none;
+        margin-top: 0.25rem;
+    }
+
+    .cine-navbar .navbar-nav + .navbar-nav {
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+        padding-top: 0.5rem;
+        margin-top: 0.5rem !important;
+    }
+
+    body:has(.booking-split) .cinebot-root {
+        bottom: 9.5rem !important;
+    }
+}
+
+/* Small Tablets & Phones (<= 767.98px) */
+@media (max-width: 767.98px) {
+    .form-control,
+    .form-select,
+    .cinebot-input {
+        font-size: 16px;
+    }
+
+    .cine-page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        margin-bottom: 1.15rem;
+    }
+
+    .cine-page-title {
+        font-size: 1.35rem;
+    }
+
+    .cine-detail-hero {
+        padding: 1.25rem;
+        text-align: center;
+    }
+
+    .cine-detail-poster {
+        max-width: 210px;
+        margin: 0 auto;
+        display: block;
+    }
+
+    .cine-detail-hero .d-flex {
+        justify-content: center;
+    }
+
+    .cine-kpi-card {
+        padding: 0.9rem 1rem;
+    }
+
+    .cine-kpi-value {
+        font-size: clamp(1.2rem, 4.5vw, 1.55rem);
+    }
+
+    .cine-poster-body {
+        padding: 0.75rem;
+    }
+
+    .cine-poster-title {
+        font-size: 0.9rem;
+    }
+
+    .cine-table-responsive .table td,
+    .cine-table-responsive .table th {
+        padding: 0.65rem 0.75rem;
+        font-size: 0.85rem;
+    }
+
+    .cinebot-root {
+        padding: 0.75rem;
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    }
+
+    .cinebot-launcher {
+        padding: 0.55rem 0.9rem;
+        font-size: 0.82rem;
+    }
+
+    .cinebot-panel {
+        width: calc(100vw - 1.5rem);
+        height: min(72vh, 460px);
+    }
+}
+
+/* Phones (<= 575.98px) */
+@media (max-width: 575.98px) {
+    .cine-hero-stats {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 0.5rem;
+    }
+
+    .cine-hero-stat {
+        padding: 0.65rem 0.4rem;
+    }
+
+    .cine-hero-stat-val {
+        font-size: 1.25rem;
+    }
+
+    .cine-hero-stat-lbl {
+        font-size: 0.68rem;
+    }
+
+    .cine-card,
+    .cine-filter-bar {
+        padding: 1rem;
+    }
+
+    .cine-footer .container {
+        flex-direction: column;
+        text-align: center;
+        padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    }
 }
