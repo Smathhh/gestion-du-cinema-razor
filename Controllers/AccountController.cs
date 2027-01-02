@@ -31,11 +31,16 @@ public class AccountController : Controller
     }
 
     [HttpGet]
-    public IActionResult Register() => View();
+    public IActionResult Register(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        return View();
+    }
 
     [HttpPost]
-    public async Task<IActionResult> Register(RegisterVm vm)
+    public async Task<IActionResult> Register(RegisterVm vm, string? returnUrl = null)
     {
+        ViewData["ReturnUrl"] = returnUrl;
         if (!ModelState.IsValid) return View(vm);
 
         var user = new ApplicationUser
@@ -68,6 +73,10 @@ public class AccountController : Controller
 
         await _audit.LogAsync("Inscription", $"Nouveau client {vm.Email}", user.Id);
         await _signIn.SignInAsync(user, isPersistent: false);
+
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
+
         return RedirectToAction("Index", "Home");
     }
 
@@ -81,6 +90,7 @@ public class AccountController : Controller
     [HttpPost]
     public async Task<IActionResult> Login(LoginVm vm, string? returnUrl = null)
     {
+        ViewData["ReturnUrl"] = returnUrl;
         if (!ModelState.IsValid) return View(vm);
 
         var result = await _signIn.PasswordSignInAsync(

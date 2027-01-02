@@ -156,7 +156,7 @@
 
             <p class="login-register-prompt">
                 Pas encore de compte ?
-                <a asp-action="Register" class="login-register-link">Créer un compte</a>
+                <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="login-register-link">Créer un compte</a>
             </p>
         </div>
     </div>

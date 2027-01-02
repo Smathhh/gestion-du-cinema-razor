@@ -56,7 +56,6 @@ public class BookingController : Controller
         return Ok(seatMap);
     }
 
-    [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(int seanceId, List<int> siegeIds, string? codePromo = null)
@@ -67,6 +66,45 @@ public class BookingController : Controller
             return RedirectToAction(nameof(SeatMap), new { seanceId });
         }
 
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            var resumeUrl = Url.Action(nameof(ResumeCheckout), "Booking", new
+            {
+                seanceId,
+                siegeIds = string.Join(",", siegeIds.Distinct()),
+                codePromo
+            });
+            return RedirectToAction("Login", "Account", new { returnUrl = resumeUrl });
+        }
+
+        return await BuildCheckoutResultAsync(seanceId, siegeIds, codePromo);
+    }
+
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> ResumeCheckout(int seanceId, string? siegeIds, string? codePromo = null)
+    {
+        if (seanceId <= 0)
+            return RedirectToAction("Index", "Films");
+
+        var parsedIds = (siegeIds ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => int.TryParse(s, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        if (parsedIds.Count == 0)
+        {
+            TempData["BookingError"] = "Veuillez sélectionner au moins un siège.";
+            return RedirectToAction(nameof(SeatMap), new { seanceId });
+        }
+
+        return await BuildCheckoutResultAsync(seanceId, parsedIds, codePromo);
+    }
+
+    private async Task<IActionResult> BuildCheckoutResultAsync(int seanceId, List<int> siegeIds, string? codePromo)
+    {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
             return Challenge();
@@ -135,7 +173,7 @@ public class BookingController : Controller
             LockExpiresAtUtc = expireLe
         };
 
-        return View(vm);
+        return View("Checkout", vm);
     }
 
     [Authorize]

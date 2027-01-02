@@ -12,7 +12,7 @@
     </div>
 
     <div class="cine-card">
-        <form asp-action="Register" method="post" novalidate>
+        <form asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
 
@@ -46,7 +46,7 @@
 
         <p class="text-center small text-muted mt-4 mb-0">
             Déjà inscrit ?
-            <a asp-action="Login" class="fw-semibold">Se connecter</a>
+            <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="fw-semibold">Se connecter</a>
         </p>
     </div>
 </div>
