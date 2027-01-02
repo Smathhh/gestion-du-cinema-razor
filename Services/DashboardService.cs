@@ -26,7 +26,11 @@ public class DashboardService : IDashboardService
                 && r.Seance.DateHeureDebut <= fin);
 
         var nbReservations = await reservations.CountAsync();
-        var placesVendues = await reservations.SumAsync(r => (int?)r.Sieges.Count) ?? 0;
+        var placesVendues = await _db.ReservationSieges
+            .AsNoTracking()
+            .CountAsync(rs => rs.Reservation.Statut == StatutReservation.Payee
+                && rs.Seance.DateHeureDebut >= debut
+                && rs.Seance.DateHeureDebut <= fin);
         var recettes = await reservations.SumAsync(r => (decimal?)r.MontantTotal) ?? 0m;
 
         var capacitePeriode = await _db.Seances
@@ -59,16 +63,16 @@ public class DashboardService : IDashboardService
             })
             .ToListAsync();
 
-        var ventesParSalle = await _db.Reservations
+        var ventesParSalle = await _db.ReservationSieges
             .AsNoTracking()
-            .Where(r => r.Statut == StatutReservation.Payee
-                && r.Seance.DateHeureDebut >= debut
-                && r.Seance.DateHeureDebut <= fin)
-            .GroupBy(r => r.Seance.SalleId)
+            .Where(rs => rs.Reservation.Statut == StatutReservation.Payee
+                && rs.Seance.DateHeureDebut >= debut
+                && rs.Seance.DateHeureDebut <= fin)
+            .GroupBy(rs => rs.Seance.SalleId)
             .Select(g => new
             {
                 SalleId = g.Key,
-                PlacesVendues = g.Sum(r => r.Sieges.Count)
+                PlacesVendues = g.Count()
             })
             .ToDictionaryAsync(x => x.SalleId, x => x.PlacesVendues);
 
@@ -87,16 +91,16 @@ public class DashboardService : IDashboardService
 
     public async Task<List<PointSerieDto>> GetFrequentationAsync(DateTime debut, DateTime fin)
     {
-        var rows = await _db.Reservations
+        var rows = await _db.ReservationSieges
             .AsNoTracking()
-            .Where(r => r.Statut == StatutReservation.Payee
-                && r.Seance.DateHeureDebut >= debut
-                && r.Seance.DateHeureDebut <= fin)
-            .GroupBy(r => r.Seance.DateHeureDebut.Date)
+            .Where(rs => rs.Reservation.Statut == StatutReservation.Payee
+                && rs.Seance.DateHeureDebut >= debut
+                && rs.Seance.DateHeureDebut <= fin)
+            .GroupBy(rs => rs.Seance.DateHeureDebut.Date)
             .Select(g => new
             {
                 Jour = g.Key,
-                Places = g.Sum(r => r.Sieges.Count)
+                Places = g.Count()
             })
             .OrderBy(x => x.Jour)
             .ToListAsync();
@@ -129,20 +133,30 @@ public class DashboardService : IDashboardService
 
     public async Task<List<FilmTopDto>> GetFilmsLesPlusVusAsync(int nombre, DateTime debut, DateTime fin)
     {
-        return await _db.Reservations
+        var rows = await _db.Reservations
             .AsNoTracking()
             .Where(r => r.Statut == StatutReservation.Payee
                 && r.Seance.DateHeureDebut >= debut
                 && r.Seance.DateHeureDebut <= fin)
-            .GroupBy(r => new { r.Seance.FilmId, r.Seance.Film.Titre })
+            .Select(r => new
+            {
+                r.Seance.FilmId,
+                r.Seance.Film.Titre,
+                Places = r.Sieges.Count,
+                r.MontantTotal
+            })
+            .ToListAsync();
+
+        return rows
+            .GroupBy(r => new { r.FilmId, r.Titre })
             .Select(g => new FilmTopDto(
                 g.Key.FilmId,
                 g.Key.Titre,
-                g.Sum(r => r.Sieges.Count),
-                g.Sum(r => r.MontantTotal)
+                g.Sum(x => x.Places),
+                g.Sum(x => x.MontantTotal)
             ))
             .OrderByDescending(x => x.PlacesVendues)
             .Take(nombre)
-            .ToListAsync();
+            .ToList();
     }
 }
