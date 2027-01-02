@@ -1,0 +1,30 @@
+@model bool
+@{
+    ViewData["Title"] = Model ? "Compte confirmé" : "Confirmation impossible";
+}
+
+<div class="mx-auto" style="max-width: 520px;">
+    <div class="cine-card text-center py-4 px-4">
+        @if (Model)
+        {
+            <div class="mb-3 text-success" style="font-size: 2.5rem; line-height: 1;" aria-hidden="true">✓</div>
+            <h1 class="cine-page-title h3 mb-2">Compte confirmé !</h1>
+            <p class="text-muted mb-4">
+                Votre adresse email est vérifiée. Vous êtes maintenant connecté et vos <strong>10 points de bienvenue</strong> sont actifs sur votre carte fidélité.
+            </p>
+            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+                <a asp-controller="Films" asp-action="Index" class="btn btn-primary">Voir le catalogue</a>
+                <a asp-controller="Client" asp-action="Profile" class="btn btn-outline-secondary">Mon espace fidélité</a>
+            </div>
+        }
+        else
+        {
+            <div class="mb-3 text-danger" style="font-size: 2.5rem; line-height: 1;" aria-hidden="true">!</div>
+            <h1 class="cine-page-title h3 mb-2">Lien invalide ou expiré</h1>
+            <p class="text-muted mb-4">
+                Nous n'avons pas pu confirmer votre compte avec ce lien. Essayez de vous reconnecter pour demander un nouvel email de confirmation.
+            </p>
+            <a asp-action="Login" class="btn btn-primary">Retour à la connexion</a>
+        }
+    </div>
+</div>

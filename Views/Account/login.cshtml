@@ -158,6 +158,16 @@
                 Pas encore de compte ?
                 <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="login-register-link">Créer un compte</a>
             </p>
+
+            @if (ViewData["UnconfirmedEmail"] is string unconfirmedEmail)
+            {
+                <form asp-action="ResendConfirmationEmail" method="post" class="text-center mt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="email" value="@unconfirmedEmail" />
+                    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Renvoyer l'email de confirmation</button>
+                </form>
+            }
         </div>
     </div>
 </section>

@@ -128,7 +128,7 @@ builder.Services.AddScoped<ICashierService, CashierService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<ITicketValidationService, TicketValidationService>();
 builder.Services.AddScoped<ITicketMailer, TicketMailer>();
-builder.Services.AddScoped<IEmailService, NullEmailService>();
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<IQrCodeService, QrCodeService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IFileValidator, FileValidator>();
